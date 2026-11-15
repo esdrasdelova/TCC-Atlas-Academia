@@ -33,7 +33,7 @@
     <div class="card">
         <span class="card-label">Foco do treino</span>
         <strong class="card-valor" style="font-size:1.05rem;">@(Model.Objetivo ?? "Não definido")</strong>
-        <p>Criado em @Model.DataCriacao.ToLocalTime().ToString("dd/MM/yyyy")</p>
+        <p>Criado em @Model.DataCriacao.ParaHorarioLocal().ToString("dd/MM/yyyy")</p>
     </div>
     <div class="card">
         <span class="card-label">Aluno</span>

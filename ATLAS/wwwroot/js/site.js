@@ -73,17 +73,42 @@
     // Link ativo conforme a URL da página (navegação real entre páginas)
     const caminhoAtual = window.location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
 
+    function normalizarRota(rota) {
+        return (rota || "").split(/[?#]/)[0].toLowerCase().replace(/\/+$/, "") || "/";
+    }
+
+    // Cada menu (navbar pública, sidebar) destaca só UM item: o de rota mais
+    // específica que casa com a URL. Sem isso, "/aluno" (Início) também casava
+    // com "/aluno/perfil" e ficava sempre marcado junto com o item real.
     function marcarAtivo() {
+        const menus = new Map();
         document.querySelectorAll("a.nav-link, .sidebar-nav a").forEach(function (link) {
-            const alvo = (link.dataset.rota || link.getAttribute("href") || "").toLowerCase().replace(/\/+$/, "") || "/";
+            const alvo = normalizarRota(link.dataset.rota || link.getAttribute("href"));
             if (!alvo.startsWith("/")) return;
-            const ativo = caminhoAtual === alvo || (alvo !== "/" && caminhoAtual.startsWith(alvo + "/"));
-            link.classList.toggle("active", ativo);
-            if (ativo) {
-                link.setAttribute("aria-current", "page");
-            } else {
-                link.removeAttribute("aria-current");
-            }
+            const menu = link.closest("nav") || document.body;
+            if (!menus.has(menu)) menus.set(menu, []);
+            menus.get(menu).push({ link: link, alvo: alvo });
+        });
+
+        menus.forEach(function (itens) {
+            let melhorAlvo = null;
+            itens.forEach(function (item) {
+                const casa = caminhoAtual === item.alvo ||
+                    (item.alvo !== "/" && caminhoAtual.startsWith(item.alvo + "/"));
+                if (casa && (melhorAlvo === null || item.alvo.length > melhorAlvo.length)) {
+                    melhorAlvo = item.alvo;
+                }
+            });
+
+            itens.forEach(function (item) {
+                const ativo = item.alvo === melhorAlvo;
+                item.link.classList.toggle("active", ativo);
+                if (ativo) {
+                    item.link.setAttribute("aria-current", "page");
+                } else {
+                    item.link.removeAttribute("aria-current");
+                }
+            });
         });
     }
     marcarAtivo();

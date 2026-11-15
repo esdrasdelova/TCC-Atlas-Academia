@@ -52,7 +52,7 @@ public class ContatoController : Controller
                 <blockquote style="margin:0 0 1rem; padding:0.8rem 1rem; background:#f5f5f5; border-left:4px solid #b8ff3d;">
                     {WebUtility.HtmlEncode(mensagem).Replace("\n", "<br>")}
                 </blockquote>
-                <p style="color:#777; font-size:12px;">Enviado pelo formulário de contato em {DateTime.Now:dd/MM/yyyy} às {DateTime.Now:HH:mm}.</p>
+                <p style="color:#777; font-size:12px;">Enviado pelo formulário de contato em {FusoHorario.Agora:dd/MM/yyyy} às {FusoHorario.Agora:HH:mm}.</p>
             </div>
             """;
 

@@ -82,7 +82,7 @@ public class AlunoController : Controller
 
         if (aluno.ProximaAvaliacao.HasValue)
         {
-            var dias = (aluno.ProximaAvaliacao.Value.Date - DateTime.Today).Days;
+            var dias = (aluno.ProximaAvaliacao.Value.Date - FusoHorario.Hoje).Days;
             itens.Add(new AlunoNotificacaoItem
             {
                 Titulo = dias <= 7 ? "Avaliação física próxima" : "Avaliação física agendada",
@@ -221,7 +221,7 @@ public class AlunoController : Controller
     /// </summary>
     private async Task<FrequenciaResumo> CalcularFrequenciaAsync(int alunoId)
     {
-        var hoje = DateTime.Today;
+        var hoje = FusoHorario.Hoje;
         var inicioMes = new DateTime(hoje.Year, hoje.Month, 1);
         var inicioSemana = hoje.AddDays(-6);
 
@@ -231,8 +231,10 @@ public class AlunoController : Controller
             .Select(f => f.DataTreino)
             .ToListAsync();
 
+        // DataTreino é gravado em UTC: o dia do treino é o dia no horário da academia
+        // (um check-in às 22h não pode contar como o dia seguinte).
         var dias = datas
-            .Select(d => d.Date)
+            .Select(d => d.ParaHorarioLocal().Date)
             .Distinct()
             .ToHashSet();
 
@@ -381,7 +383,7 @@ public class AlunoController : Controller
         var registro = new MedidaCorporal
         {
             AlunoId = UsuarioId,
-            DataMedicao = medida.DataMedicao == default ? DateTime.UtcNow : medida.DataMedicao,
+            DataMedicao = medida.DataMedicao == default ? FusoHorario.Hoje : medida.DataMedicao.Date,
             PesoKg = medida.PesoKg,
             AlturaCm = medida.AlturaCm,
             PeitoCm = medida.PeitoCm,
@@ -525,7 +527,7 @@ public class AlunoController : Controller
         // Atualiza o status das faturas em aberto já vencidas (regra de negócio).
         foreach (var fatura in faturas)
         {
-            if (fatura.Status == StatusFatura.Pendente && fatura.DataVencimento.Date < DateTime.Today)
+            if (fatura.Status == StatusFatura.Pendente && fatura.DataVencimento.Date < FusoHorario.Hoje)
             {
                 fatura.Status = StatusFatura.Atrasada;
             }
@@ -556,7 +558,7 @@ public class AlunoController : Controller
             AlunoId = UsuarioId,
             Descricao = descricao.Trim(),
             Valor = valor,
-            DataVencimento = dataVencimento == default ? DateTime.UtcNow : dataVencimento,
+            DataVencimento = dataVencimento == default ? FusoHorario.Hoje : dataVencimento.Date,
             Status = StatusFatura.Pendente
         });
         await _db.SaveChangesAsync();
@@ -601,10 +603,11 @@ public class AlunoController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegistrarCheckin(string? treinoNome)
     {
-        var hoje = DateTime.Today;
+        // DataTreino é gravado em UTC: "hoje" começa à meia-noite da academia, convertida para UTC.
+        var inicioDeHojeUtc = FusoHorario.ParaUtc(FusoHorario.Hoje);
 
         var jaTreinouHoje = await _db.Frequencias
-            .AnyAsync(f => f.AlunoId == UsuarioId && f.DataTreino >= hoje);
+            .AnyAsync(f => f.AlunoId == UsuarioId && f.DataTreino >= inicioDeHojeUtc);
 
         if (!jaTreinouHoje)
         {

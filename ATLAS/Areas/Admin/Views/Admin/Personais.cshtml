@@ -70,7 +70,7 @@ else
                         @(string.IsNullOrEmpty(p.RegistroProfissional) ? "Sem CREF informado" : p.RegistroProfissional)
                         · @(string.IsNullOrEmpty(p.Especialidade) ? "sem especialidade" : p.Especialidade)
                         · @p.QtdAlunos aluno(s) · @p.QtdTreinos treino(s)
-                        · Cadastro: @p.CriadoEm.ToLocalTime().ToString("dd/MM/yyyy")
+                        · Cadastro: @p.CriadoEm.ParaHorarioLocal().ToString("dd/MM/yyyy")
                     </small>
                 </div>
                 <div class="lista-acoes lista-acoes-multiplo">

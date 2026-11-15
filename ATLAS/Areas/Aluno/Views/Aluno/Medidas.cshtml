@@ -18,6 +18,7 @@
         if (diff == 0) return "var(--muted-2)";
         return diff > 0 ? "var(--green)" : "#ff6b6b";
     }
+    string Num(decimal? valor) => valor?.ToString("0.0", fmt) ?? "—";
 }
 
 @if (TempData["Sucesso"] is string sucesso)
@@ -76,7 +77,7 @@
                 <span class="card-label">Última medição</span>
                 <span class="card-icone card-icone--round"><partial name="_Icone" model='@("clock")' /></span>
             </div>
-            <strong class="card-valor">@Model.Atual.DataMedicao.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+            <strong class="card-valor">@Model.Atual.DataMedicao.ToString("dd/MM/yyyy")</strong>
             <p>@Model.Historico.Count registro(s) no histórico.</p>
         </div>
     </div>
@@ -85,12 +86,57 @@
         <h2>Histórico de medições</h2>
         <span>@Model.Historico.Count registro(s)</span>
     </div>
-    <div class="lista-painel">
+    @* Tablet/desktop: tabela para comparar as medições lado a lado *@
+    <div class="treino-tabela-wrap medidas-tabela-wrap">
+        <table class="treino-tabela medidas-tabela">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th class="col-centro">Peso (kg)</th>
+                    <th class="col-centro">Peito</th>
+                    <th class="col-centro">Cintura</th>
+                    <th class="col-centro">Quadril</th>
+                    <th class="col-centro">Braço</th>
+                    <th class="col-centro">Coxa</th>
+                    <th class="col-centro">Panturrilha</th>
+                    <th class="col-centro">% Gordura</th>
+                    <th><span class="medidas-sr">Ações</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model.Historico)
+                {
+                    <tr>
+                        <td title="@m.Observacoes"><strong>@m.DataMedicao.ToString("dd/MM/yyyy")</strong></td>
+                        <td class="col-centro">@Num(m.PesoKg)</td>
+                        <td class="col-centro">@Num(m.PeitoCm)</td>
+                        <td class="col-centro">@Num(m.CinturaCm)</td>
+                        <td class="col-centro">@Num(m.QuadrilCm)</td>
+                        <td class="col-centro">@Num(m.BracoCm)</td>
+                        <td class="col-centro">@Num(m.CoxaCm)</td>
+                        <td class="col-centro">@Num(m.PanturrilhaCm)</td>
+                        <td class="col-centro">@Num(m.PercentualGordura)</td>
+                        <td class="medidas-col-acao">
+                            <form method="post" asp-area="Aluno" asp-controller="Aluno" asp-action="ExcluirMedida" asp-route-id="@m.Id"
+                                  onsubmit="return confirm('Remover este registro de medidas?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-ghost btn-sm">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="medidas-legenda">Circunferências em centímetros.</p>
+
+    @* Celular: lista compacta com o mesmo conteúdo *@
+    <div class="lista-painel medidas-lista">
         @foreach (var m in Model.Historico)
         {
             <div class="lista-item">
                 <div class="lista-info">
-                    <strong>@m.DataMedicao.ToLocalTime().ToString("dd/MM/yyyy")</strong>
+                    <strong>@m.DataMedicao.ToString("dd/MM/yyyy")</strong>
                     <small>
                         @if (m.PesoKg.HasValue) { <text>Peso @m.PesoKg.Value.ToString("0.0", fmt) kg · </text> }
                         @if (m.CinturaCm.HasValue) { <text>Cintura @m.CinturaCm.Value.ToString("0.0", fmt) cm · </text> }
@@ -112,21 +158,21 @@
     </div>
 }
 
-<div class="painel-secao" style="margin-top:2rem;">
+<div class="painel-secao">
     <h2>Nova medição</h2>
     <span>Preencha os campos que você aferiu</span>
 </div>
 
 <form method="post" asp-area="Aluno" asp-controller="Aluno" asp-action="SalvarMedida">
     @Html.AntiForgeryToken()
-    <div class="card" style="max-width:720px;">
-        <div class="form-field">
-            <label for="dataMedicao">Data da medição</label>
-            <input type="date" id="dataMedicao" name="DataMedicao"
-                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-        </div>
-
-        <div class="form-row">
+    <div class="card medidas-card">
+        <p class="medidas-grupo">Dados gerais</p>
+        <div class="medidas-campos medidas-campos--gerais">
+            <div class="form-field">
+                <label for="dataMedicao">Data da medição</label>
+                <input type="date" id="dataMedicao" name="DataMedicao"
+                       value="@FusoHorario.Hoje.ToString("yyyy-MM-dd")" required />
+            </div>
             <div class="form-field">
                 <label for="pesoKg">Peso (kg)</label>
                 <input type="number" step="0.1" min="0" id="pesoKg" name="PesoKg" placeholder="Ex.: 78.5" />
@@ -135,52 +181,46 @@
                 <label for="alturaCm">Altura (cm)</label>
                 <input type="number" step="0.1" min="0" id="alturaCm" name="AlturaCm" placeholder="Ex.: 178" />
             </div>
+            <div class="form-field">
+                <label for="percentualGordura">Gordura (%)</label>
+                <input type="number" step="0.1" min="0" max="100" id="percentualGordura" name="PercentualGordura" placeholder="Ex.: 18.5" />
+            </div>
         </div>
 
-        <div class="form-row">
+        <p class="medidas-grupo medidas-grupo--separado">Circunferências (cm)</p>
+        <div class="medidas-campos medidas-campos--circ">
             <div class="form-field">
-                <label for="peitoCm">Peito (cm)</label>
+                <label for="peitoCm">Peito</label>
                 <input type="number" step="0.1" min="0" id="peitoCm" name="PeitoCm" />
             </div>
             <div class="form-field">
-                <label for="cinturaCm">Cintura (cm)</label>
+                <label for="cinturaCm">Cintura</label>
                 <input type="number" step="0.1" min="0" id="cinturaCm" name="CinturaCm" />
             </div>
-        </div>
-
-        <div class="form-row">
             <div class="form-field">
-                <label for="quadrilCm">Quadril (cm)</label>
+                <label for="quadrilCm">Quadril</label>
                 <input type="number" step="0.1" min="0" id="quadrilCm" name="QuadrilCm" />
             </div>
             <div class="form-field">
-                <label for="bracoCm">Braço (cm)</label>
+                <label for="bracoCm">Braço</label>
                 <input type="number" step="0.1" min="0" id="bracoCm" name="BracoCm" />
             </div>
-        </div>
-
-        <div class="form-row">
             <div class="form-field">
-                <label for="coxaCm">Coxa (cm)</label>
+                <label for="coxaCm">Coxa</label>
                 <input type="number" step="0.1" min="0" id="coxaCm" name="CoxaCm" />
             </div>
             <div class="form-field">
-                <label for="panturrilhaCm">Panturrilha (cm)</label>
+                <label for="panturrilhaCm">Panturrilha</label>
                 <input type="number" step="0.1" min="0" id="panturrilhaCm" name="PanturrilhaCm" />
             </div>
         </div>
 
-        <div class="form-field">
-            <label for="percentualGordura">Percentual de gordura (%)</label>
-            <input type="number" step="0.1" min="0" max="100" id="percentualGordura" name="PercentualGordura" />
-        </div>
-
-        <div class="form-field">
+        <div class="form-field medidas-observacoes">
             <label for="observacoes">Observações</label>
             <textarea id="observacoes" name="Observacoes" rows="2" placeholder="Como você se sentiu, contexto da medição..."></textarea>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; margin-top:0.6rem;">
+        <div class="medidas-acoes">
             <button type="submit" class="btn btn-primary btn-sm">Salvar medição</button>
         </div>
     </div>

@@ -37,7 +37,7 @@
                 <img src="@f.Url" alt="@(f.Legenda ?? "Foto de progresso")" loading="lazy" />
                 <figcaption>
                     <strong>@(string.IsNullOrWhiteSpace(f.Legenda) ? "Progresso" : f.Legenda)</strong>
-                    <small>@f.EnviadaEm.ToLocalTime().ToString("dd/MM/yyyy", fmt)</small>
+                    <small>@f.EnviadaEm.ParaHorarioLocal().ToString("dd/MM/yyyy", fmt)</small>
                     <form method="post" asp-area="Aluno" asp-controller="Aluno" asp-action="ExcluirFoto" asp-route-id="@f.Id"
                           onsubmit="return confirm('Remover esta foto da galeria?');">
                         @Html.AntiForgeryToken()
@@ -54,7 +54,7 @@ else
              model='@(new EstadoVazioViewModel { Icone = "users", Titulo = "Galeria de fotos vazia", Descricao = "Envie sua primeira foto de progresso para começar a acompanhar sua transformação ao longo do tempo.", RotuloCta = "Agendar avaliação física", UrlCta = "/agendamento" })' />
 }
 
-<div class="painel-secao" style="margin-top:2rem;">
+<div class="painel-secao">
     <h2>Adicionar foto</h2>
     <span>JPG, PNG ou WebP · máx. 5 MB</span>
 </div>
@@ -62,24 +62,29 @@ else
 <form method="post" asp-area="Aluno" asp-controller="Aluno" asp-action="EnviarFoto"
       enctype="multipart/form-data">
     @Html.AntiForgeryToken()
-    <div class="card" style="max-width:640px;">
-        <div class="form-field">
-            <label for="foto">Imagem</label>
-            <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" required
-                   onchange="previewFotoProgresso(this)" />
+    <div class="card form-pagina">
+        <div class="foto-envio">
+            <div class="foto-envio-campos">
+                <div class="form-field">
+                    <label for="foto">Imagem</label>
+                    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" required
+                           onchange="previewFotoProgresso(this)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="legenda">Legenda (opcional)</label>
+                    <input type="text" id="legenda" name="legenda" maxlength="80"
+                           placeholder="Ex.: Frente — início do plano, Lado — 3 meses" />
+                </div>
+            </div>
+
+            <div id="previewFoto" class="foto-preview">
+                <span class="foto-preview-vazio">A pré-visualização da foto aparece aqui.</span>
+                <img id="previewFotoImg" alt="Pré-visualização" />
+            </div>
         </div>
 
-        <div id="previewFoto" style="display:none; margin-bottom:1rem;">
-            <img id="previewFotoImg" alt="Pré-visualização" style="max-width:100%; max-height:320px; border-radius:10px; border:1px solid var(--green-line);" />
-        </div>
-
-        <div class="form-field">
-            <label for="legenda">Legenda (opcional)</label>
-            <input type="text" id="legenda" name="legenda" maxlength="80"
-                   placeholder="Ex.: Frente — início do plano, Lado — 3 meses" />
-        </div>
-
-        <div style="display:flex; justify-content:flex-end; margin-top:0.6rem;">
+        <div class="form-acoes">
             <button type="submit" class="btn btn-primary btn-sm">Enviar foto</button>
         </div>
     </div>
@@ -92,9 +97,10 @@ else
             var img = document.getElementById('previewFotoImg');
             if (input.files && input.files[0]) {
                 img.src = URL.createObjectURL(input.files[0]);
-                box.style.display = 'block';
+                box.classList.add('tem-imagem');
             } else {
-                box.style.display = 'none';
+                img.removeAttribute('src');
+                box.classList.remove('tem-imagem');
             }
         }
     </script>

@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquitetura do Atlas Academia</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f0f2ed;
+      --surface: #fdfefa;
+      --surface-2: #e9ede4;
+      --ink: #1a231a;
+      --muted: #4e5b50;
+      --line: #cdd6ca;
+      --grid: #c8d3c4;
+      --wire: #566652;
+      --accent: #34600f;
+      --accent-soft: #e2f1d1;
+      --brand: #b8ff3d;
+      --brand-ink: #1e2b13;
+      --user: #425d2d;
+      --web: #115e73;
+      --auth: #794871;
+      --service: #3f5198;
+      --data: #276a47;
+      --external: #865610;
+      --event: #ad2f67;
+      --status-existe: #546254;
+      --status-novo: #247046;
+      --status-muda: #855307;
+      --status-desliga: #a83228;
+      --body: Inter, "Segoe UI", system-ui, sans-serif;
+      --display: Oswald, "Arial Narrow", "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+    }
+    :root[data-theme="escuro"] {
+      color-scheme: dark;
+      --bg: #111511;
+      --surface: #181e18;
+      --surface-2: #212a21;
+      --ink: #edf2e9;
+      --muted: #aebdad;
+      --line: #354336;
+      --grid: #3c493b;
+      --wire: #a5b8a0;
+      --accent: #b8ff3d;
+      --accent-soft: #2a391d;
+      --user: #c5d9a7;
+      --web: #78d1e0;
+      --auth: #eab3df;
+      --service: #b3c1ff;
+      --data: #8bdbac;
+      --external: #f1c27a;
+      --event: #f58ab4;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+    button, select { font: inherit; color: inherit; }
+    a { color: inherit; }
+    button, select, .views a { min-height: 40px; }
+    button, select {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+    }
+    button, select, .views a, .node { cursor: pointer; }
+    button:hover, select:hover { border-color: var(--accent); }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(1620px, 100% - 64px); margin-inline: auto; }
+    .masthead { color: #f2f6ed; background: #101510; border-bottom: 3px solid var(--brand); }
+    .masthead .wrap {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 18px; padding-block: 24px 27px;
+    }
+    .heading { display: flex; align-items: center; gap: 16px; }
+    .brand {
+      display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center;
+      background: var(--brand); color: var(--brand-ink); border-radius: 11px;
+    }
+    .masthead p { color: #c0cfbb; font-size: .88rem; }
+    h1 { font: 750 clamp(1.45rem, 3vw, 2.2rem)/1.14 var(--display); letter-spacing: -.025em; }
+    .theme { display: flex; align-items: center; gap: 8px; color: #c0cfbb; font-size: .82rem; }
+    .theme select { background: #1f281e; color: #f2f6ed; border-color: #455243; }
+    main { padding-block: 18px 28px; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+    .views, .downloads, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .views a {
+      display: inline-flex; align-items: center; padding: 8px 13px; border: 1px solid transparent;
+      border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 650;
+    }
+    .views a:hover { color: var(--ink); border-color: var(--line); }
+    .views a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); border-color: var(--line); }
+    .downloads span { color: var(--muted); font-size: .82rem; margin-inline: 5px; }
+    .workspace {
+      margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 310px;
+      align-items: start; gap: 14px;
+    }
+    .map, .guide { border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+    .map { min-width: 0; overflow: hidden; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 15px;
+      border-bottom: 1px solid var(--line); color: var(--muted); font-size: .82rem;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend i { width: 23px; border-top: 2px solid var(--wire); }
+    .legend i.highlight { border-top: 2px dashed var(--accent); }
+    .legend [hidden] { display: none; }
+    .map-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+    .map-scroll:focus-visible { outline-offset: -3px; }
+    #diagram { display: block; width: 100%; min-width: 978px; }
+    .guide { padding: 17px; }
+    .guide h2 { font-size: 1.12rem; line-height: 1.3; }
+    .guide p { color: var(--muted); font-size: .87rem; }
+    #intro { margin-top: 6px; }
+    .actions { margin-block: 13px; }
+    .actions button { font-size: .81rem; font-weight: 650; }
+    #play { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+    .steps { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .steps button {
+      display: grid; width: 100%; grid-template-columns: 25px 1fr; align-items: center; gap: 8px;
+      padding: 6px 8px; text-align: left; font-size: .83rem;
+    }
+    .steps button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .step-number {
+      display: grid; place-items: center; height: 24px; border-radius: 6px;
+      background: var(--surface-2); color: var(--ink); font: 600 .78rem var(--mono);
+    }
+    [aria-pressed="true"] .step-number { color: var(--accent); background: var(--surface); }
+    #step-text { margin-top: 9px; }
+    .detail { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 12px; }
+    .detail h3 { font-size: .96rem; }
+    .detail p { margin-top: 4px; }
+    .detail .kind, .detail .source { font: .75rem/1.45 var(--mono); overflow-wrap: anywhere; }
+    .detail .source { margin-top: 8px; }
+    .notes {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 16px; margin-top: 15px; padding: 0 2px;
+    }
+    .notes h2 { font-size: .9rem; }
+    .notes p { color: var(--muted); font-size: .84rem; margin-top: 3px; }
+    .sr-only {
+      position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; white-space: nowrap;
+    }
+    .diagram-bg { fill: var(--surface); }
+    .grid-dot { fill: var(--grid); }
+    .zone { color: var(--muted); }
+    .zone.app { color: var(--web); }
+    .zone.data { color: var(--data); }
+    .zone.external { color: var(--external); }
+    .zone-fill { fill: currentColor; opacity: .065; }
+    .zone-line { fill: none; stroke: currentColor; stroke-width: 1; stroke-opacity: .42; }
+    .zone-title { fill: currentColor; font: 700 12px var(--mono); letter-spacing: .055em; }
+    .edge-line { fill: none; stroke: var(--wire); stroke-width: 1.55; }
+    .edge-line.async { stroke: var(--event); stroke-dasharray: 7 5; }
+    .edge-line.manual { stroke: var(--muted); stroke-dasharray: 2 4; }
+    .edge-line.active { stroke: var(--accent); stroke-dasharray: 8 5; stroke-width: 2.3; animation: trace 1.1s linear infinite; }
+    .arrow-sync { fill: var(--wire); }
+    .arrow-async { fill: var(--event); }
+    .arrow-manual { fill: var(--muted); }
+    .arrow-active { fill: var(--accent); }
+    .edge-label { pointer-events: none; }
+    .edge-label rect { fill: var(--surface); stroke: var(--line); }
+    .edge-label text { fill: var(--ink); font: 600 11px var(--mono); text-anchor: middle; }
+    .edge-label.active rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .edge-label.active text { fill: var(--accent); }
+    .node { color: var(--web); }
+    .node.user { color: var(--user); }
+    .node.auth { color: var(--auth); }
+    .node.service { color: var(--service); }
+    .node.data { color: var(--data); }
+    .node.external { color: var(--external); }
+    .node-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.25; }
+    .node:hover .node-box, .node:focus .node-box, .node[aria-pressed="true"] .node-box {
+      stroke: var(--accent); stroke-width: 2.2;
+    }
+    .node:focus { outline: none; }
+    .node-title { fill: var(--ink); font: 700 14px var(--body); }
+    .node-subtitle { fill: var(--muted); font: 12.5px var(--body); }
+    .table-field { fill: var(--ink); font: 12px var(--mono); }
+    .table-key { fill: var(--data); font: 700 11px var(--mono); }
+    .table-rule { stroke: var(--line); }
+    .icon-tile { fill: currentColor; opacity: .13; }
+    .node-icon { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    .tag-bg { fill: var(--status-existe); }
+    .tag-bg.novo { fill: var(--status-novo); }
+    .tag-bg.muda { fill: var(--status-muda); }
+    .tag-bg.desliga { fill: var(--status-desliga); }
+    .tag-text { fill: #fff; font: 700 9.5px var(--mono); letter-spacing: .03em; text-anchor: middle; }
+    .node.desliga .node-box { fill: var(--surface-2); stroke-dasharray: 4 3; }
+    .node.desliga .node-title, .node.desliga .node-subtitle, .node.desliga .node-icon { opacity: .65; }
+    .edge-line.dim, .edge-label.dim { opacity: .19; }
+    .node.dim { opacity: .45; }
+    .node.dim:focus, .node.dim:hover, .node.dim[aria-pressed="true"] { opacity: 1; }
+    @keyframes trace { to { stroke-dashoffset: -26; } }
+    @media (prefers-reduced-motion: reduce) { .edge-line.active { animation: none; } }
+    @media (max-width: 1250px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .guide { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+      .detail { margin: 0; padding: 0 0 0 18px; border: 0; border-left: 1px solid var(--line); }
+    }
+    @media (max-width: 610px) {
+      .wrap { width: calc(100% - 28px); }
+      .masthead .wrap { padding-block: 16px; gap: 12px; }
+      .heading { gap: 10px; }
+      .brand { width: 38px; height: 38px; flex-basis: 38px; }
+      .views a { padding-inline: 8px; font-size: .86rem; }
+      .guide { display: block; }
+      .detail { border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 14px; }
+      .legend { gap: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="heading">
+        <span class="brand" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M4.5 22 12.4 6h3.3l7.8 16M8.1 16.5h11.8" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <p>Atlas Academia</p>
+          <h1>Arquitetura do sistema</h1>
+        </div>
+      </div>
+      <label class="theme">Tema
+        <select id="theme">
+          <option value="sistema">Sistema</option>
+          <option value="claro">Claro</option>
+          <option value="escuro">Escuro</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar">
+      <nav class="views" id="views" aria-label="Visões de arquitetura">
+        <a href="#visao-geral">Visão geral</a>
+        <a href="#treinos">Treinos</a>
+        <a href="#agendamentos">Agendamentos</a>
+        <a href="#banco-de-dados">Banco de dados</a>
+      </nav>
+      <div class="downloads" role="group" aria-label="Exportar o diagrama">
+        <span aria-hidden="true">Exportar</span>
+        <button id="download-svg" type="button" aria-label="Exportar SVG">SVG</button>
+        <button id="download-png" type="button" aria-label="Exportar PNG">PNG</button>
+      </div>
+      <p id="export-status" class="sr-only" role="status"></p>
+    </div>
+    <div class="workspace">
+      <section class="map" aria-label="Mapa de componentes">
+        <div class="legend">
+          <span id="flow-legend"><i aria-hidden="true"></i> Chamada direta</span>
+          <span id="database-legend" hidden>1 = um · 0..1 = opcional · N = zero ou muitos</span>
+          <span><i class="highlight" aria-hidden="true"></i> Passo selecionado</span>
+        </div>
+        <div class="map-scroll" tabindex="0" role="region" aria-label="Diagrama com rolagem horizontal">
+          <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="map-title map-description"></svg>
+        </div>
+      </section>
+      <aside class="guide" aria-label="Passos e detalhes">
+        <div>
+          <h2 id="view-title"></h2>
+          <p id="intro"></p>
+          <div class="actions">
+            <button id="play" type="button">Reproduzir</button>
+            <button id="reset" type="button">Mostrar tudo</button>
+          </div>
+          <ol class="steps" id="steps"></ol>
+          <p id="step-text" aria-live="polite"></p>
+        </div>
+        <section class="detail" id="detail" aria-live="polite" aria-atomic="true"></section>
+      </aside>
+    </div>
+    <div id="notes" class="notes"></div>
+    <noscript>Ative o JavaScript para abrir o diagrama e percorrer os fluxos.</noscript>
+  </main>
+  <script>
+    const step = (title, description) => ({ title, description });
+    const group = (x, y, width, height, type, title) => ({ x, y, width, height, type, title });
+
+    function node(id, type, x, y, width, title, subtitle, detail, source) {
+      return { id, type, x, y, width, height: 68, title, subtitle, detail, source, tag: "existe" };
+    }
+
+    function edge(from, to, step, label, points, labelAt, type = "sync") {
+      return { from, to, step, type, label, points, labelAt };
+    }
+
+    function table(id, x, y, width, title, fields, detail, source) {
+      return { id, type: "data", x, y, width, height: 51 + 19 * fields.length, title, fields, detail, source };
+    }
+
+    const paths = {
+      program: "ATLAS/Program.cs",
+      account: "ATLAS/Areas/Account/Controllers/AccountController.cs",
+      admin: "ATLAS/Areas/Admin/Controllers/AdminController.cs",
+      personal: "ATLAS/Areas/Personal/Controllers/PersonalController.cs",
+      aluno: "ATLAS/Areas/Aluno/Controllers/AlunoController.cs",
+      db: "ATLAS/Data/AtlasDbContext.cs",
+      treino: "ATLAS/Services/TreinoService.cs",
+      agenda: "ATLAS/Services/AgendamentoService.cs",
+      agendaApi: "ATLAS/Areas/Api/Controllers/AgendamentosApiController.cs",
+      agendaWeb: "ATLAS/Controllers/AgendamentoController.cs",
+      email: "ATLAS/Services/EmailService.cs",
+      chat: "ATLAS/Areas/Api/Controllers/AssistenteApiController.cs",
+      ia: "ATLAS/Services/IAService.cs"
+    };
+
+    const views = {
+      "visao-geral": {
+        title: "Visão geral",
+        intro: "Do navegador aos controllers, serviços e armazenamento do Atlas.",
+        width: 1100,
+        height: 618,
+        groups: [
+          group(12, 16, 191, 586, "", "NAVEGADOR / CLIENTE"),
+          group(224, 16, 570, 586, "app", "ATLAS · ASP.NET CORE MVC / .NET 10"),
+          group(810, 16, 278, 280, "external", "BANCO E ENTREGA DE E-MAIL")
+        ],
+        nodes: [
+          node("visitante", "user", 28, 96, 160, "Visitante", "Site público", "Consulta o site institucional, planos e modalidades. Pode enviar mensagens de contato ou solicitar uma aula experimental."),
+          node("pessoa", "user", 28, 204, 160, "Usuário", "Aluno ou equipe", "Alunos, personais e administradores iniciam a sessão e acessam as telas permitidas para suas contas."),
+          node("cliente", "user", 28, 420, 160, "Cliente HTTP", "Rotas JSON", "O widget do site chama a API do assistente. A API de agendamentos exige autenticação.", "ATLAS/wwwroot/js/assistente.js"),
+          node("mvc", "web", 242, 96, 222, "Site institucional", "Controllers MVC e Razor", "Home, sobre, modalidades, planos, contato e aula experimental. SiteConfigService fornece as informações institucionais; contato e aula experimental chamam o serviço de e-mail.", "ATLAS/Controllers"),
+          node("conta", "auth", 242, 204, 222, "Conta e sessão", "Cookie Atlas.Auth", "AccountController cuida de login, cadastro e recuperação de senha. O login verifica a conta e emite o cookie com as informações de identidade e papel.", paths.account),
+          node("paineis", "web", 242, 312, 222, "Painéis por perfil", "/aluno · /personal · /admin", "Areas MVC protegidas por papel. As telas usam Razor e tratam treinos, gestão de contas e acompanhamento do aluno. Nas fotos de progresso, o controller grava o arquivo em wwwroot/uploads/progresso e os metadados no banco.", "ATLAS/Areas"),
+          node("aplicacao-api", "web", 242, 420, 222, "API do Atlas", "Agendamentos e assistente", "Agendamentos expõem consulta, criação e atualização de status protegidas por cookie e regras de perfil. O chat é uma rota pública do assistente.", "ATLAS/Areas/Api/Controllers"),
+          node("email", "external", 560, 96, 212, "EmailService", "SMTP ou simulação", "Recebe solicitações do site e de conta, como boas-vindas e recuperação de senha. Usa o modo de envio configurado.", paths.email),
+          node("ef", "data", 560, 204, 212, "AtlasDbContext", "EF Core + Pomelo", "O contexto concentra o mapeamento das entidades e o acesso ao banco. Controllers e serviços usam a mesma camada de persistência.", paths.db),
+          node("treino", "service", 560, 312, 212, "TreinoService", "Criação e publicação", "Reúne a lógica para consultar, criar, editar, publicar e ativar treinos e seus exercícios.", paths.treino),
+          node("agenda", "service", 560, 420, 212, "AgendamentoService", "Consultas e status", "Cria agendamentos e aplica regras de acesso e de transição de status antes da atualização.", paths.agenda),
+          node("ia", "service", 560, 528, 212, "IAService", "Respostas por categoria", "POST /api/assistente/chat passa a mensagem ao serviço. A implementação escolhe uma resposta predefinida de acordo com o assunto.", paths.ia),
+          node("entrega", "external", 829, 96, 239, "Entrega de e-mail", "Servidor SMTP ou HTML local", "No modo SMTP, usa o servidor configurado. No modo simulado, grava as mensagens como HTML em App_Data/Emails. A disponibilidade de SMTP em cada implantação depende da configuração.", paths.email),
+          node("mysql", "data", 829, 204, 239, "MySQL", "Contas, treinos e registros", "Armazena usuários e perfis, exercícios, treinos, agendamentos, frequência, medidas, fotos e faturas. O manifesto de deploy fornece o nome da variável de conexão.", paths.db)
+        ],
+        edges: [
+          edge("visitante", "mvc", [1], "", [[190, 130], [239, 130]], [215, 112]),
+          edge("mvc", "email", [1], "e-mail", [[466, 130], [557, 130]], [512, 112]),
+          edge("email", "entrega", [1, 2], "", [[774, 130], [826, 130]], [800, 111]),
+          edge("pessoa", "conta", [2], "", [[190, 232], [239, 232]], [215, 214]),
+          edge("conta", "ef", [2], "contas", [[466, 232], [557, 232]], [512, 214]),
+          edge("conta", "email", [2], "e-mail", [[435, 202], [435, 178], [628, 178], [628, 167]], [523, 178]),
+          edge("pessoa", "paineis", [3], "", [[190, 255], [212, 255], [212, 346], [239, 346]], [212, 302]),
+          edge("paineis", "treino", [3], "treinos", [[466, 346], [557, 346]], [512, 363]),
+          edge("paineis", "ef", [3], "dados", [[466, 327], [511, 327], [511, 253], [557, 253]], [511, 291]),
+          edge("treino", "ef", [3], "", [[666, 310], [666, 275]], [643, 293]),
+          edge("ef", "mysql", [2, 3, 4], "", [[774, 228], [826, 228]], [800, 210]),
+          edge("cliente", "aplicacao-api", [4, 5], "", [[190, 454], [239, 454]], [214, 435]),
+          edge("aplicacao-api", "agenda", [4], "agenda", [[466, 454], [557, 454]], [512, 436]),
+          edge("agenda", "ef", [4], "", [[774, 454], [785, 454], [785, 252], [775, 252]], [800, 371]),
+          edge("aplicacao-api", "ia", [5], "chat", [[464, 477], [508, 477], [508, 562], [557, 562]], [508, 525])
+        ],
+        steps: [
+          step("Site e formulários públicos", "O visitante envia contato ou solicita uma aula experimental. O Atlas processa a solicitação e usa o modo de e-mail configurado."),
+          step("Conta, sessão e recuperação", "A área de conta consulta o MySQL para autenticar ou recuperar a conta. O serviço de e-mail entrega mensagens de cadastro e recuperação."),
+          step("Painéis e treinos", "As áreas validam o papel da conta e consultam o banco diretamente ou pelo serviço de treinos, conforme a operação."),
+          step("Agendamentos na API", "A API autenticada usa o serviço de agendamentos e persiste registros no MySQL."),
+          step("Assistente do Atlas", "O chat chama o endpoint público, que valida a mensagem e encaminha a conversa ao serviço de respostas por categoria.")
+        ],
+        notes: [
+          ["Implantação", "render.yaml declara a aplicação .NET no Render e a rota /healthz para verificar a conexão com o banco."],
+          ["Fotos de progresso", "A aplicação grava os arquivos no diretório de uploads e guarda URL, legenda e data no MySQL."]
+        ]
+      },
+      "treinos": {
+        title: "Treinos",
+        intro: "Da criação do treino à consulta no painel do aluno.",
+        width: 1100,
+        height: 371,
+        groups: [
+          group(12, 16, 191, 339, "", "PERFIS"),
+          group(224, 16, 570, 339, "app", "ATLAS · CONTROLLERS MVC E SERVIÇOS"),
+          group(810, 16, 278, 339, "data", "PERSISTÊNCIA")
+        ],
+        nodes: [
+          node("equipe", "user", 28, 96, 160, "Equipe", "Personal e ADM", "O personal trabalha com os alunos vinculados e gerencia seus treinos. O administrador gerencia treinos pelo painel administrativo."),
+          node("aluno", "user", 28, 244, 160, "Aluno", "Treinos e histórico", "Acessa os treinos publicados para sua conta e seu histórico pelo painel."),
+          node("gestao", "web", 242, 96, 222, "Gestão de treinos", "/personal · /admin", "PersonalController e AdminController recebem formulários de treino. As rotas de publicação e ativação chamam o serviço com o identificador selecionado.", paths.personal),
+          node("painel-aluno", "web", 242, 244, 222, "Área do aluno", "/aluno/treinos", "AlunoController solicita os treinos do usuário autenticado e checa vínculo e publicação no detalhe.", paths.aluno),
+          node("treino", "service", 560, 96, 212, "TreinoService", "Treinos e exercícios", "Cria ou altera treinos com exercícios do catálogo e controla publicação e ativação. Na listagem do aluno, consulta os treinos publicados para a conta.", paths.treino),
+          node("mysql", "data", 829, 96, 239, "MySQL", "Via AtlasDbContext", "Persiste o treino, os exercícios de cada treino e o catálogo. O Entity Framework Core usa Pomelo para acessar o MySQL.", paths.db)
+        ],
+        edges: [
+          edge("equipe", "gestao", [1, 2], "", [[190, 130], [239, 130]], [214, 111]),
+          edge("gestao", "treino", [1], "salva", [[466, 117], [557, 117]], [512, 101]),
+          edge("gestao", "treino", [2], "publica", [[466, 144], [557, 144]], [512, 161]),
+          edge("treino", "mysql", [1, 2, 3], "", [[774, 130], [826, 130]], [801, 111]),
+          edge("aluno", "painel-aluno", [3], "", [[190, 278], [239, 278]], [214, 260]),
+          edge("painel-aluno", "treino", [3], "lista", [[466, 278], [667, 278], [667, 167]], [571, 278])
+        ],
+        steps: [
+          step("Criar ou editar", "O personal ou administrador envia o formulário. O serviço salva o treino e os itens com séries, repetições e demais instruções."),
+          step("Publicar ou ativar", "A publicação disponibiliza o treino ao aluno. A ativação define o treino ativo da conta."),
+          step("Consultar como aluno", "O painel consulta os treinos publicados para a conta atual e confere o vínculo ao abrir um treino.")
+        ],
+        notes: [
+          ["Catálogo de exercícios", "O formulário seleciona exercícios cadastrados. Cada item registra as instruções daquele exercício no treino."]
+        ]
+      },
+      "agendamentos": {
+        title: "Agendamentos",
+        intro: "A solicitação pública de aula experimental e a agenda autenticada do Atlas.",
+        width: 1100,
+        height: 405,
+        groups: [
+          group(12, 16, 191, 373, "", "ORIGEM"),
+          group(224, 16, 570, 373, "app", "ATLAS · FORMULÁRIO E API"),
+          group(810, 16, 278, 373, "external", "ENTREGA E PERSISTÊNCIA")
+        ],
+        nodes: [
+          node("visitante", "user", 28, 96, 160, "Visitante", "Aula experimental", "Envia nome, telefone, modalidade e preferência de data e horário pelo formulário público."),
+          node("perfis", "user", 28, 256, 160, "Conta Atlas", "Sessão autenticada", "O aluno pode solicitar um agendamento. A visibilidade e as mudanças de status dependem do perfil e do vínculo com o registro."),
+          node("formulario", "web", 242, 96, 222, "Formulário público", "POST /agendamento", "AgendamentoController valida os campos e envia a solicitação à academia por e-mail. A confirmação pela equipe está indicada na mensagem de sucesso.", paths.agendaWeb),
+          node("api", "web", 242, 256, 222, "API de agendamentos", "/api/agendamentos", "A API oferece GET, POST e PATCH de status. O POST exige uma conta de aluno e valida a data e o personal selecionado, quando informado.", paths.agendaApi),
+          node("email", "external", 560, 96, 212, "EmailService", "Pedido de aula", "Encaminha a mensagem usando o modo configurado no Atlas.", paths.email),
+          node("agenda", "service", 560, 256, 212, "AgendamentoService", "Cria, consulta e atualiza", "Cria um agendamento pendente. Consultas e mudanças de status verificam vínculo e permissões conforme o fluxo.", paths.agenda),
+          node("entrega", "external", 829, 96, 239, "Entrega de e-mail", "SMTP ou HTML local", "SMTP remete a solicitação à academia. No modo simulado, o serviço grava um HTML em App_Data/Emails.", paths.email),
+          node("mysql", "data", 829, 256, 239, "MySQL", "Registros de agendamento", "AtlasDbContext guarda o aluno, o personal quando informado, o tipo, a data e o status do agendamento.", paths.db)
+        ],
+        edges: [
+          edge("visitante", "formulario", [1], "", [[190, 130], [239, 130]], [214, 111]),
+          edge("formulario", "email", [1], "envia", [[466, 130], [557, 130]], [512, 112]),
+          edge("email", "entrega", [1], "", [[774, 130], [826, 130]], [799, 111]),
+          edge("perfis", "api", [2, 3], "", [[190, 290], [239, 290]], [214, 271]),
+          edge("api", "agenda", [2], "cria", [[466, 276], [557, 276]], [512, 259]),
+          edge("api", "agenda", [3], "status", [[466, 304], [557, 304]], [512, 322]),
+          edge("agenda", "mysql", [2, 3], "", [[774, 290], [826, 290]], [799, 271])
+        ],
+        steps: [
+          step("Solicitar aula experimental", "O visitante envia o formulário público. O Atlas encaminha a preferência de aula ao e-mail da academia."),
+          step("Criar um agendamento", "O aluno envia POST à API autenticada. O serviço registra o pedido com status Pendente."),
+          step("Consultar ou alterar status", "A API verifica o perfil e o vínculo. O serviço permite mudanças conforme as regras de transição e registra o novo status.")
+        ],
+        notes: [
+          ["Horário", "Para validar se uma data sem fuso explícito está no futuro, a API a interpreta no horário da academia."]
+        ]
+      },
+      "banco-de-dados": {
+        title: "Banco de dados",
+        intro: "Tabelas MySQL, chaves e cardinalidades do Atlas. Selecione uma tabela para examinar seus vínculos.",
+        width: 1100,
+        height: 728,
+        database: true,
+        groups: [
+          group(12, 16, 222, 552, "", "CONTAS"),
+          group(312, 16, 508, 420, "app", "TREINOS E AGENDAMENTOS"),
+          group(844, 16, 244, 696, "data", "REGISTROS DO ALUNO")
+        ],
+        nodes: [
+          table("usuarios", 34, 287, 180, "Usuarios",
+            [["PK", "Id"], ["UQ", "Email"], ["", "Discriminator"], ["FK", "PersonalId?"]],
+            "Aluno, PersonalTrainer e Administrador compartilham Usuarios por herança TPH. Discriminator indica o perfil. O PersonalId de um aluno pode ficar vazio ou apontar para outro registro de Usuarios. Um personal pode acompanhar vários alunos.", paths.db),
+          table("treinos", 336, 89, 188, "Treinos",
+            [["PK", "Id"], ["FK", "AlunoId"], ["FK", "PersonalId"], ["", "Publicado / Ativo"]],
+            "Cada treino pertence a um aluno e a um personal, ambos registrados em Usuarios. O script de estrutura registra exclusão em cascata nos dois vínculos.", "ATLAS/Models/Entities/Treino.cs"),
+          table("itens", 625, 89, 177, "TreinoExercicios",
+            [["PK", "Id"], ["FK", "TreinoId"], ["FK", "ExercicioId"], ["", "Ordem / Series"]],
+            "Cada item aponta para um treino e um exercício. A exclusão do treino remove seus itens. A exclusão de um exercício referenciado é restringida.", paths.db),
+          table("exercicios", 625, 277, 177, "Exercicios",
+            [["PK", "Id"], ["", "Nome"], ["", "GrupoMuscular"]],
+            "Catálogo de exercícios. TreinoExercicios resolve a relação de muitos para muitos entre Treinos e Exercicios.", "ATLAS/Models/Entities/Exercicio.cs"),
+          table("agendamentos", 336, 277, 188, "Agendamentos",
+            [["PK", "Id"], ["FK", "AlunoId"], ["FK", "PersonalId?"], ["", "DataHora / Status"]],
+            "Cada agendamento tem um aluno e pode ter um personal. Excluir o aluno remove seus agendamentos. A relação de personal usa SET NULL.", paths.db),
+          table("notificacoes", 866, 57, 201, "NotificacoesLidas",
+            [["PK", "Id"], ["FK", "AlunoId"], ["UQ", "AlunoId + Chave"]],
+            "Marca notificações vistas. A combinação AlunoId e Chave é única por aluno. A chave estrangeira usa exclusão em cascata.", paths.db),
+          table("medidas", 866, 190, 201, "Medidas",
+            [["PK", "Id"], ["FK", "AlunoId"], ["", "DataMedicao"]],
+            "Histórico de medidas corporais. AlunoId é obrigatório e usa exclusão em cascata.", paths.db),
+          table("fotos", 866, 323, 201, "Fotos",
+            [["PK", "Id"], ["FK", "AlunoId"], ["", "Url / EnviadaEm"]],
+            "Guarda os metadados e o caminho da foto do aluno. AlunoId é obrigatório e usa exclusão em cascata.", paths.db),
+          table("faturas", 866, 456, 201, "Faturas",
+            [["PK", "Id"], ["FK", "AlunoId"], ["", "Valor / Status"]],
+            "Guarda cobranças vinculadas a um aluno. AlunoId é obrigatório e usa exclusão em cascata.", paths.db),
+          table("frequencias", 866, 589, 201, "Frequencias",
+            [["PK", "Id"], ["FK", "AlunoId"], ["", "DataTreino / TreinoNome"]],
+            "Guarda os check-ins do aluno. TreinoNome é um texto opcional. AlunoId é a chave estrangeira e usa exclusão em cascata.", paths.db)
+        ],
+        edges: [
+          edge("usuarios", "usuarios", [1], "0..1 : N", [[77, 287], [77, 233], [168, 233], [168, 287]], [124, 217], "relation"),
+          edge("usuarios", "treinos", [2], "1 aluno : N", [[214, 316], [245, 316], [245, 136], [336, 136]], [286, 119], "relation"),
+          edge("usuarios", "treinos", [2], "1 personal : N", [[214, 337], [263, 337], [263, 180], [336, 180]], [281, 163], "relation"),
+          edge("treinos", "itens", [2], "1 : N", [[524, 146], [625, 146]], [575, 128], "relation"),
+          edge("exercicios", "itens", [2], "1 : N", [[718, 277], [718, 216]], [745, 249], "relation"),
+          edge("usuarios", "agendamentos", [3], "1 aluno : N", [[214, 359], [277, 359], [277, 316], [336, 316]], [287, 299], "relation"),
+          edge("usuarios", "agendamentos", [3], "0..1 pers. : N", [[214, 387], [290, 387], [290, 369], [336, 369]], [275, 402], "relation"),
+          ...[
+            ["notificacoes", 109], ["medidas", 242], ["fotos", 375], ["faturas", 508], ["frequencias", 641]
+          ].map(([id, y]) => edge("usuarios", id, [4], "1 : N",
+            [[124, 414], [124, 499], [830, 499], [830, y], [866, y]], [841, y - 16], "relation"))
+        ],
+        steps: [
+          step("Contas e vínculo do personal", "Usuarios guarda os três perfis na mesma tabela por herança TPH. A chave opcional PersonalId referencia a própria tabela."),
+          step("Treinos e catálogo", "Cada treino tem um aluno e um personal. TreinoExercicios guarda os itens e liga cada treino aos exercícios do catálogo."),
+          step("Agendamentos", "AlunoId é obrigatório e PersonalId é opcional. Cada aluno ou personal pode estar associado a vários agendamentos."),
+          step("Registros do aluno", "Cada notificação lida, medida, foto, fatura e registro de frequência exige um AlunoId em Usuarios.")
+        ],
+        notes: [
+          ["Chaves e campos", "PK indica chave primária, FK indica chave estrangeira e UQ indica unicidade. O símbolo ? marca um campo opcional. O mapa exibe chaves e campos selecionados."],
+          ["Fontes do esquema", "AtlasDbContext.cs, as classes de entidade, BancoInicializador.cs e o script estrutura-banco.sql do repositório."]
+        ]
+      }
+    };
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const diagram = document.getElementById("diagram");
+    const stepsList = document.getElementById("steps");
+    const stepText = document.getElementById("step-text");
+    const detail = document.getElementById("detail");
+    const play = document.getElementById("play");
+    const theme = document.getElementById("theme");
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+    const tags = { existe: "JÁ EXISTE", novo: "NOVO", muda: "MUDA", desliga: "DESLIGA" };
+    const kinds = {
+      user: { title: "Perfil ou cliente", icon: "M14 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM6 23v-1a8 6 0 0 1 16 0v1" },
+      web: { title: "Interface web ou controller", icon: "M5 6h18v16H5zM5 11h18M8 8.5h1M11 8.5h1M11 15l-2 2 2 2m6-4 2 2-2 2" },
+      auth: { title: "Autenticação", icon: "M8 12h12v11H8zM10 12V8a4 4 0 0 1 8 0v4m-4 5v2" },
+      service: { title: "Serviço de negócio", icon: "m14 4 9 5v10l-9 5-9-5V9l9-5ZM5 9l9 5 9-5m-9 5v10" },
+      data: { title: "Banco ou camada de dados", icon: "M22 8c0 2-3.6 3.5-8 3.5S6 10 6 8s3.6-3.5 8-3.5S22 6 22 8Zm0 0v12c0 2-3.6 3.5-8 3.5S6 22 6 20V8m0 6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5" },
+      external: { title: "Entrega de e-mail", icon: "M4 7h20v14H4zM4 8l10 7L24 8" }
+    };
+    let currentView;
+    let currentKey;
+    let activeStep = 0;
+    let selectedNode;
+    let timer;
+    let renderedNodes = new Map();
+    let renderedEdges = [];
+
+    function svg(parent, name, attributes, value) {
+      const element = document.createElementNS(svgNS, name);
+      for (const [key, attribute] of Object.entries(attributes ?? {})) {
+        element.setAttribute(key, attribute);
+      }
+      if (value !== undefined) element.textContent = value;
+      parent.append(element);
+      return element;
+    }
+
+    function html(parent, name, value, className) {
+      const element = document.createElement(name);
+      element.textContent = value;
+      if (className) element.className = className;
+      parent.append(element);
+      return element;
+    }
+
+    function renderMap() {
+      const { width, height, title, intro, groups, edges, nodes } = currentView;
+      diagram.replaceChildren();
+      diagram.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg(diagram, "title", { id: "map-title" }, `Atlas Academia · ${title}`);
+      svg(diagram, "desc", { id: "map-description" }, intro);
+
+      const defs = svg(diagram, "defs");
+      const pattern = svg(defs, "pattern", { id: "map-grid", width: 16, height: 16, patternUnits: "userSpaceOnUse" });
+      svg(pattern, "circle", { cx: 2, cy: 2, r: .83, class: "grid-dot" });
+      for (const type of ["sync", "async", "manual", "active"]) {
+        const marker = svg(defs, "marker", {
+          id: `arrow-${type}`, viewBox: "0 0 9 9", refX: 8, refY: 4.5,
+          markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto"
+        });
+        svg(marker, "path", { d: "M0 0 9 4.5 0 9 2 4.5Z", class: `arrow-${type}` });
+      }
+      svg(diagram, "rect", { width, height, class: "diagram-bg" });
+      svg(diagram, "rect", { width, height, fill: "url(#map-grid)" });
+      const zones = svg(diagram, "g", { "aria-hidden": "true" });
+      for (const zone of groups) {
+        const { x, y, width, height, type, title } = zone;
+        const element = svg(zones, "g", { class: `zone ${type}` });
+        const box = { x, y, width, height, rx: 10 };
+        svg(element, "rect", { ...box, class: "zone-fill" });
+        svg(element, "rect", { ...box, class: "zone-line" });
+        svg(element, "text", { x: x + 15, y: y + 29, class: "zone-title" }, title);
+      }
+      const wires = svg(diagram, "g", { "aria-hidden": "true" });
+      const components = svg(diagram, "g");
+      const labels = svg(diagram, "g", { "aria-hidden": "true" });
+      renderedNodes = new Map(nodes.map(component => [component.id, drawNode(components, component)]));
+      renderedEdges = edges.map(connection => drawEdge(wires, labels, connection));
+    }
+
+    function drawNode(layer, component) {
+      const { id, x, y, width, height, type, title, subtitle, tag = "", fields } = component;
+      const element = svg(layer, "g", {
+        class: `node ${type} ${tag}`, transform: `translate(${x} ${y})`,
+        tabindex: 0, role: "button", "aria-label": subtitle ? `${title}. ${subtitle}` : title, "aria-pressed": "false",
+        "aria-controls": "detail", "data-node": id
+      });
+      svg(element, "rect", { width, height, rx: 10, class: "node-box" });
+      if (fields) {
+        svg(element, "text", { x: 12, y: 25, class: "node-title" }, title);
+        svg(element, "line", { x1: 0, y1: 36, x2: width, y2: 36, class: "table-rule" });
+        fields.forEach(([key, name], index) => {
+          const y = 55 + index * 19;
+          svg(element, "text", { x: 12, y, class: "table-key" }, key);
+          svg(element, "text", { x: 38, y, class: "table-field" }, name);
+        });
+      } else {
+        svg(element, "rect", { x: 10, y: 19, width: 32, height: 32, rx: 8, class: "icon-tile" });
+        svg(element, "path", { d: kinds[type].icon, transform: "translate(12 21)", class: "node-icon" });
+        svg(element, "text", { x: 49, y: 30, class: "node-title" }, title);
+        svg(element, "text", { x: 49, y: 48, class: "node-subtitle" }, subtitle);
+      }
+      if (tag && tags[tag]) {
+        const label = tags[tag];
+        const tagWidth = Math.max(42, label.length * 6.3 + 13);
+        svg(element, "rect", { x: width - tagWidth - 8, y: -8, width: tagWidth, height: 16, rx: 8, class: `tag-bg ${tag}` });
+        svg(element, "text", { x: width - tagWidth / 2 - 8, y: 3, class: "tag-text" }, label);
+      }
+      element.addEventListener("click", () => selectNode(component));
+      element.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectNode(component);
+        }
+      });
+      return element;
+    }
+
+    function drawEdge(wires, labels, connection) {
+      const { type, points, labelAt, label, step } = connection;
+      const path = points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ");
+      const line = svg(wires, "path", {
+        d: path, class: `edge-line ${type}`
+      });
+      const [x, y] = labelAt;
+      const number = step.join("·");
+      const mark = svg(labels, "g", { class: "edge-label", transform: `translate(${x} ${y})` });
+      const text = type === "relation" ? label : label ? `${number} · ${label}` : number;
+      const caption = svg(mark, "text", { y: 4 }, text);
+      const width = Math.max(19, caption.getComputedTextLength() + 10);
+      const bg = svg(mark, "rect", { x: -width / 2, y: -9, width, height: 18, rx: 7 });
+      mark.prepend(bg);
+      return { line, mark, connection };
+    }
+
+    function selectNode(component) {
+      selectedNode = selectedNode === component ? undefined : component;
+      for (const [id, element] of renderedNodes) {
+        element.setAttribute("aria-pressed", String(id === selectedNode?.id));
+      }
+      showDetail();
+    }
+
+    function showDetail() {
+      detail.replaceChildren();
+      if (!selectedNode) {
+        html(detail, "h3", "Detalhes do componente");
+        html(detail, "p", "Selecione um nó do mapa para ver sua função e o arquivo correspondente.");
+        return;
+      }
+      html(detail, "p", selectedNode.fields ? "Tabela MySQL" : kinds[selectedNode.type].title, "kind");
+      html(detail, "h3", selectedNode.title);
+      html(detail, "p", selectedNode.detail);
+      if (selectedNode.source) {
+        const source = html(detail, "p", selectedNode.source, "source");
+        source.setAttribute("aria-label", `Arquivo: ${selectedNode.source}`);
+      }
+    }
+
+    function setStep(number) {
+      activeStep = number;
+      const connected = new Set();
+      for (const { line, mark, connection } of renderedEdges) {
+        const active = connection.step.includes(number);
+        const dim = number !== 0 && !active;
+        for (const element of [line, mark]) {
+          element.classList.toggle("active", active);
+          element.classList.toggle("dim", dim);
+        }
+        if (connection.type !== "relation") {
+          line.setAttribute("marker-end", `url(#arrow-${active ? "active" : connection.type})`);
+        }
+        if (active) {
+          connected.add(connection.from);
+          connected.add(connection.to);
+        }
+      }
+      for (const [id, element] of renderedNodes) {
+        element.classList.toggle("dim", number !== 0 && !connected.has(id));
+      }
+      for (const button of stepsList.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.step) === number));
+      }
+      stepText.textContent = number ? currentView.steps[number - 1].description : "";
+    }
+
+    function pause() {
+      clearInterval(timer);
+      timer = undefined;
+      play.textContent = "Reproduzir";
+    }
+
+    function renderView() {
+      const key = location.hash.slice(1);
+      currentKey = Object.hasOwn(views, key) ? key : "visao-geral";
+      currentView = views[currentKey];
+      pause();
+      selectedNode = undefined;
+      for (const link of document.querySelectorAll("#views a")) {
+        if (link.hash.slice(1) === currentKey) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      document.getElementById("view-title").textContent = currentView.title;
+      document.getElementById("intro").textContent = currentView.intro;
+      document.getElementById("flow-legend").hidden = Boolean(currentView.database);
+      document.getElementById("database-legend").hidden = !currentView.database;
+      document.querySelector(".map-scroll").scrollLeft = 0;
+      renderMap();
+      stepsList.replaceChildren();
+      currentView.steps.forEach(({ title }, index) => {
+        const item = html(stepsList, "li", "");
+        const button = html(item, "button", "");
+        const number = index + 1;
+        button.type = "button";
+        button.dataset.step = number;
+        button.setAttribute("aria-controls", "diagram step-text");
+        html(button, "span", String(number), "step-number");
+        html(button, "span", title);
+        button.addEventListener("click", () => {
+          pause();
+          setStep(activeStep === number ? 0 : number);
+        });
+      });
+      const notes = document.getElementById("notes");
+      notes.replaceChildren();
+      for (const [title, text] of currentView.notes) {
+        const section = html(notes, "section", "");
+        html(section, "h2", title);
+        html(section, "p", text);
+      }
+      setStep(0);
+      showDetail();
+    }
+
+    function applyTheme() {
+      document.documentElement.dataset.theme = theme.value === "sistema"
+        ? (systemTheme.matches ? "escuro" : "claro")
+        : theme.value;
+    }
+
+    function copyMap() {
+      const copy = diagram.cloneNode(true);
+      const properties = [
+        "color", "fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap",
+        "stroke-linejoin", "stroke-dasharray", "opacity", "font-family", "font-size", "font-weight",
+        "letter-spacing", "text-anchor"
+      ];
+      const originals = [diagram, ...diagram.querySelectorAll("*")];
+      const targets = [copy, ...copy.querySelectorAll("*")];
+      originals.forEach((element, index) => {
+        const computed = getComputedStyle(element);
+        const target = targets[index];
+        for (const property of properties) {
+          const value = computed.getPropertyValue(property);
+          if (value.includes("url(") && element.hasAttribute(property)) continue;
+          target.style.setProperty(property, value);
+        }
+        target.removeAttribute("tabindex");
+        target.removeAttribute("aria-controls");
+        target.removeAttribute("aria-pressed");
+        if (target.getAttribute("role") === "button") target.removeAttribute("role");
+      });
+      copy.setAttribute("role", "img");
+      copy.setAttribute("width", currentView.width);
+      copy.setAttribute("height", currentView.height);
+      return new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml;charset=utf-8" });
+    }
+
+    function download(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function exportMap(format) {
+      const button = document.getElementById(`download-${format}`);
+      const status = document.getElementById("export-status");
+      const { width, height } = currentView;
+      const name = `atlas-${currentKey}.${format}`;
+      button.disabled = true;
+      status.classList.add("sr-only");
+      status.textContent = "";
+      try {
+        const source = copyMap();
+        if (format === "svg") {
+          download(source, name);
+          return;
+        }
+        const url = URL.createObjectURL(source);
+        try {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = width * 3;
+          canvas.height = height * 3;
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+          if (!png) throw new Error("Falha ao rasterizar o SVG.");
+          download(png, name);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      } catch (error) {
+        status.classList.remove("sr-only");
+        status.textContent = `Não foi possível exportar em ${format.toUpperCase()}.`;
+        console.error(error);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    play.addEventListener("click", () => {
+      if (timer !== undefined) {
+        pause();
+        return;
+      }
+      const end = currentView.steps.length;
+      setStep(activeStep === end ? 1 : activeStep + 1);
+      play.textContent = "Pausar";
+      timer = setInterval(() => {
+        if (activeStep >= end) pause();
+        else setStep(activeStep + 1);
+      }, 2600);
+    });
+    document.getElementById("reset").addEventListener("click", () => {
+      pause();
+      setStep(0);
+    });
+    document.getElementById("download-svg").addEventListener("click", () => exportMap("svg"));
+    document.getElementById("download-png").addEventListener("click", () => exportMap("png"));
+    theme.addEventListener("change", applyTheme);
+    systemTheme.addEventListener("change", applyTheme);
+    window.addEventListener("hashchange", renderView);
+    applyTheme();
+    renderView();
+  </script>
+</body>
+</html>

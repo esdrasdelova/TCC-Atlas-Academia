@@ -5,7 +5,7 @@
 
 <div class="saudacao">
     <h2>@Model.Nome — <em>@(Model.Objetivo ?? "treino personalizado")</em></h2>
-    <p>Ficha de <em>@aluno.NomeCompleto.Split(' ')[0]</em> · criada em @Model.DataCriacao.ToLocalTime().ToString("dd/MM/yyyy")</p>
+    <p>Ficha de <em>@aluno.NomeCompleto.Split(' ')[0]</em> · criada em @Model.DataCriacao.ParaHorarioLocal().ToString("dd/MM/yyyy")</p>
 </div>
 
 <div class="painel-acoes">

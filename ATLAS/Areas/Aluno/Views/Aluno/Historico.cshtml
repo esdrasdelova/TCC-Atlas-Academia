@@ -23,7 +23,7 @@ else
                 <span class="card-icone card-icone--round" aria-hidden="true"><partial name="_Icone" model='@("dumbbell")' /></span>
                 <div class="lista-info">
                     <strong>@treino.Nome</strong>
-                    <small>@(string.IsNullOrWhiteSpace(treino.Objetivo) ? "Sem foco definido" : treino.Objetivo) · criada em @treino.DataCriacao.ToString("dd/MM/yyyy")</small>
+                    <small>@(string.IsNullOrWhiteSpace(treino.Objetivo) ? "Sem foco definido" : treino.Objetivo) · criada em @treino.DataCriacao.ParaHorarioLocal().ToString("dd/MM/yyyy")</small>
                 </div>
                 <div class="lista-acoes">
                     <span class="chip @(treino.Ativo ? "chip-verde" : "chip-cinza")">@(treino.Ativo ? "Em uso" : "Anterior")</span>

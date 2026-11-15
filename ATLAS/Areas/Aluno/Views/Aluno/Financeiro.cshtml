@@ -1,7 +1,7 @@
 @model FinanceiroViewModel
 @{
     var fmt = new System.Globalization.CultureInfo("pt-BR");
-    var hoje = DateTime.Today;
+    var hoje = FusoHorario.Hoje;
 
     string RotuloStatus(ATLAS.Models.Enums.StatusFatura s) => s switch
     {
@@ -71,11 +71,13 @@
             <div class="lista-item">
                 <div class="lista-info">
                     <strong>@f.Descricao · R$ @f.Valor.ToString("N2", fmt)</strong>
+                    @* Vencimento é uma data escolhida no formulário (sem fuso): exibir como está.
+                       Pagamento é gravado em UTC (DateTime.UtcNow): converter para o horário da academia. *@
                     <small>
-                        Vence em @f.DataVencimento.ToLocalTime().ToString("dd/MM/yyyy", fmt)
+                        Vence em @f.DataVencimento.ToString("dd/MM/yyyy", fmt)
                         @if (f.DataPagamento.HasValue)
                         {
-                            <text> · pago em @f.DataPagamento.Value.ToLocalTime().ToString("dd/MM/yyyy", fmt)</text>
+                            <text> · pago em @f.DataPagamento.Value.ParaHorarioLocal().ToString("dd/MM/yyyy", fmt)</text>
                         }
                         @if (atrasada)
                         {
@@ -108,21 +110,20 @@ else
              model='@(new EstadoVazioViewModel { Icone = "badge", Titulo = "Nenhuma fatura registrada", Descricao = "Registre abaixo suas mensalidades para acompanhar o histórico de pagamentos do seu plano.", RotuloCta = "Ver meu perfil", UrlCta = "/aluno/perfil" })' />
 }
 
-<div class="painel-secao" style="margin-top:2rem;">
+<div class="painel-secao">
     <h2>Nova fatura</h2>
     <span>Registre uma cobrança do seu plano</span>
 </div>
 
 <form method="post" asp-area="Aluno" asp-controller="Aluno" asp-action="SalvarFatura">
     @Html.AntiForgeryToken()
-    <div class="card" style="max-width:640px;">
-        <div class="form-field">
-            <label for="descricao">Descrição</label>
-            <input type="text" id="descricao" name="descricao" required maxlength="120"
-                   placeholder="Ex.: Mensalidade — Plano Anual" />
-        </div>
-
-        <div class="form-row">
+    <div class="card form-pagina">
+        <div class="form-grade form-grade--4">
+            <div class="form-field campo-largo">
+                <label for="descricao">Descrição</label>
+                <input type="text" id="descricao" name="descricao" required maxlength="120"
+                       placeholder="Ex.: Mensalidade — Plano Anual" />
+            </div>
             <div class="form-field">
                 <label for="valor">Valor (R$)</label>
                 <input type="number" step="0.01" min="0.01" id="valor" name="valor" required placeholder="Ex.: 149.90" />
@@ -130,11 +131,11 @@ else
             <div class="form-field">
                 <label for="dataVencimento">Vencimento</label>
                 <input type="date" id="dataVencimento" name="dataVencimento"
-                       value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" required />
+                       value="@FusoHorario.Hoje.AddDays(30).ToString("yyyy-MM-dd")" required />
             </div>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; margin-top:0.6rem;">
+        <div class="form-acoes">
             <button type="submit" class="btn btn-primary btn-sm">Registrar fatura</button>
         </div>
     </div>

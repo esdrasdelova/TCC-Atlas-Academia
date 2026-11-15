@@ -84,7 +84,8 @@ public class AgendamentosApiController : ControllerBase
             return Forbid();
         }
 
-        if (request.DataHora <= DateTime.UtcNow.AddMinutes(5))
+        // Sem fuso informado, a data/hora é a da academia; compara em UTC com o "agora".
+        if (FusoHorario.ParaUtc(request.DataHora) <= DateTime.UtcNow.AddMinutes(5))
         {
             return BadRequest(new { mensagem = "A data/hora precisa estar no futuro (mínimo 5 minutos).", campo = nameof(request.DataHora) });
         }

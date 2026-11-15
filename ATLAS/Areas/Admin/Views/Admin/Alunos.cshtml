@@ -87,7 +87,7 @@ else
                         {
                             <span>· Objetivo: @aluno.Objetivo</span>
                         }
-                        <span>· Cadastro: @aluno.CriadoEm.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                        <span>· Cadastro: @aluno.CriadoEm.ParaHorarioLocal().ToString("dd/MM/yyyy")</span>
                         <span>· Treinos: @aluno.QtdTreinos@(aluno.NomeTreinoAtivo == null ? "" : $" (ativo: {aluno.NomeTreinoAtivo})")</span>
                     </small>
                 </div>

@@ -85,7 +85,7 @@ else
                 <span class="avatar" aria-hidden="true">@iniciais</span>
                 <div class="lista-info">
                     <strong>@cadastro.Nome</strong>
-                    <small>@cadastro.Papel · cadastrado em @cadastro.Data.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                    <small>@cadastro.Papel · cadastrado em @cadastro.Data.ParaHorarioLocal().ToString("dd/MM/yyyy")</small>
                 </div>
                 <div class="lista-acoes">
                     <span class="chip chip-cinza">@cadastro.Papel</span>

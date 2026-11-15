@@ -47,7 +47,7 @@
     <div class="card">
         <span class="card-label">Treinos criados</span>
         <strong class="card-valor">@Model.TreinosCriados.Count</strong>
-        <p>Cadastrado em @Model.CriadoEm.ToLocalTime().ToString("dd/MM/yyyy")</p>
+        <p>Cadastrado em @Model.CriadoEm.ParaHorarioLocal().ToString("dd/MM/yyyy")</p>
     </div>
 </div>
 

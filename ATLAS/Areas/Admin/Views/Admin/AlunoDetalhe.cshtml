@@ -38,7 +38,7 @@
     <div class="card">
         <span class="card-label">Data de nascimento</span>
         <strong class="card-valor">@(Model.DataNascimento == default ? "—" : Model.DataNascimento.ToString("dd/MM/yyyy"))</strong>
-        <p>Cadastrado em @Model.CriadoEm.ToLocalTime().ToString("dd/MM/yyyy")</p>
+        <p>Cadastrado em @Model.CriadoEm.ParaHorarioLocal().ToString("dd/MM/yyyy")</p>
     </div>
     <div class="card">
         <span class="card-label">Personal responsável</span>
@@ -87,7 +87,7 @@ else
                     <small>
                         @treino.Itens.Count exercícios
                         @(treino.Publicado ? (treino.Ativo ? "· em uso pelo aluno" : "· alternativo") : "· oculto do aluno")
-                        · criado em @treino.DataCriacao.ToLocalTime().ToString("dd/MM/yyyy")
+                        · criado em @treino.DataCriacao.ParaHorarioLocal().ToString("dd/MM/yyyy")
                     </small>
                 </div>
                 <div class="lista-acoes lista-acoes-multiplo">

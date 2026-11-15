@@ -134,7 +134,7 @@
             }
         </div>
         <div class="card-acoes">
-            @if (Model.Frequencia.UltimosDias.LastOrDefault(d => d.Data.Date == DateTime.Today)?.Treinou == true)
+            @if (Model.Frequencia.UltimosDias.LastOrDefault(d => d.Data.Date == FusoHorario.Hoje)?.Treinou == true)
             {
                 <span class="chip chip-verde" style="align-self:center;">Treino de hoje registrado ✓</span>
             }

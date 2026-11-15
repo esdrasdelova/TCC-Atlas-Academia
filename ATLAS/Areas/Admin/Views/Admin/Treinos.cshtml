@@ -76,7 +76,7 @@
                         @treino.Itens.Count exercícios
                         · responsável: @(treino.Personal?.NomeCompleto ?? "—")
                         @(treino.Publicado ? (treino.Ativo ? "· em uso pelo aluno" : "· alternativo") : "· oculto do aluno")
-                        · criado em @treino.DataCriacao.ToLocalTime().ToString("dd/MM/yyyy")
+                        · criado em @treino.DataCriacao.ParaHorarioLocal().ToString("dd/MM/yyyy")
                     </small>
                 </div>
                 <div class="lista-acoes lista-acoes-multiplo">
