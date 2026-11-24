@@ -21,6 +21,8 @@ services:
       - key: ConfiarProxy
         value: "true"
       # Preencher no painel do Render:
+      - key: Database__Provider
+        value: MySql
       - key: ConnectionStrings__Atlas
         sync: false
       - key: IA__ApiKey

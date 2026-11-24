@@ -17,10 +17,12 @@ Sistema da academia **Atlas** com dois objetivos complementares:
 ## Como executar
 
 ```bash
-dotnet run --project ATLAS.csproj
+dotnet run
 ```
 
-Na primeira execução o banco é criado/migrado automaticamente (`Migrations/InitialCreate`) e populado com dados iniciais (`Data/DbSeeder.cs`). O banco é preservado entre execuções.
+Entre na pasta `ATLAS` e rode **apenas** `dotnet run`. Não é preciso instalar/configurar MySQL, criar arquivos de segredo nem definir variáveis de ambiente: na primeira execução o app cria o banco SQLite local `atlas.db` e já o popula com os dados iniciais (`Data/DbSeeder.cs`). O banco é preservado entre execuções.
+
+> Para publicar em produção com MySQL, defina `Database__Provider=MySql` e `ConnectionStrings__Atlas` (veja `render.yaml`).
 
 ### Contas de demonstração (senha `123456`)
 

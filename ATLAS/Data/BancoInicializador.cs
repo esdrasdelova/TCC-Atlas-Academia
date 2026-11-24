@@ -15,6 +15,13 @@ public static class BancoInicializador
 
     public static void GarantirSchema(AtlasDbContext db)
     {
+        // SQLite local: o EnsureCreated() cria o arquivo e todas as tabelas de uma vez.
+        if (db.Database.IsSqlite())
+        {
+            db.Database.EnsureCreated();
+            return;
+        }
+
         Console.WriteLine("[BancoInicializador] Verificando existencia da tabela " + TabelaBase + "...");
         var existe = TabelaExiste(db, TabelaBase);
         Console.WriteLine("[BancoInicializador] Tabela " + TabelaBase + " existe? " + existe);
@@ -52,6 +59,12 @@ public static class BancoInicializador
     /// </summary>
     public static void GarantirNotificacoesLidas(AtlasDbContext db)
     {
+        // No SQLite o EnsureCreated() já criou esta tabela.
+        if (db.Database.IsSqlite())
+        {
+            return;
+        }
+
         Console.WriteLine("[BancoInicializador] Garantindo tabela NotificacoesLidas...");
         try
         {
@@ -111,6 +124,12 @@ public static class BancoInicializador
     /// </summary>
     public static void GarantirTabelasAluno(AtlasDbContext db)
     {
+        // No SQLite o EnsureCreated() já criou todas as tabelas do aluno.
+        if (db.Database.IsSqlite())
+        {
+            return;
+        }
+
         Console.WriteLine("[BancoInicializador] Garantindo tabelas do aluno (medidas, fotos, faturas, frequencia)...");
 
         var sqlMedidas = """

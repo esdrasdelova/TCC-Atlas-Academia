@@ -49,11 +49,20 @@ builder.Services.AddScoped<IIAService, IAService>();
 // Cache em memória: usado para limite de tentativas/solicitações na recuperação de senha.
 builder.Services.AddMemoryCache();
 
-// Banco de dados (MySQL) + serviços de negócio.
+// Banco de dados: SQLite local por padrão (arquivo atlas.db criado na 1ª execução).
+// Para usar MySQL em produção, defina Database__Provider=MySql e a connection string.
+var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
 builder.Services.AddDbContext<AtlasDbContext>(options =>
 {
-    var serverVersion = ServerVersion.AutoDetect(connectionString);
-    options.UseMySql(connectionString, serverVersion);
+    if (string.Equals(provider, "MySql", StringComparison.OrdinalIgnoreCase))
+    {
+        options.UseMySql(connectionString, ServerVersion.Parse(
+            builder.Configuration["Database:ServerVersion"] ?? "8.0.36-mysql"));
+    }
+    else
+    {
+        options.UseSqlite(connectionString);
+    }
 });
 builder.Services.AddScoped<ITreinoService, TreinoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
@@ -159,7 +168,12 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Em desenvolvimento o perfil padrão é HTTP (localhost:5078), sem porta HTTPS configurada.
+if (!string.IsNullOrWhiteSpace(app.Configuration["ASPNETCORE_HTTPS_PORT"])
+    || !app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 app.UseMiddleware<SegurancaHttpMiddleware>();
 app.UseRouting();

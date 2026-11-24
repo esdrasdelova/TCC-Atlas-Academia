@@ -4,10 +4,10 @@ using Microsoft.EntityFrameworkCore;
 namespace ATLAS.Data;
 
 /// <summary>
-/// Contexto do banco de dados — PostgreSQL no Supabase (via Npgsql). A
-/// definição das entidades não depende do provider, então trocar de banco não
-/// exige mudanças nas entidades nem nos serviços, apenas na connection string
-/// e na configuração do provider em Program.cs.
+/// Contexto do banco de dados — SQLite local por padrão (arquivo atlas.db).
+/// A definição das entidades não depende do provider, então trocar de banco
+/// (MySQL em produção, por exemplo) exige apenas connection string e provider
+/// em Program.cs.
 /// </summary>
 public class AtlasDbContext : DbContext
 {
@@ -33,8 +33,8 @@ public class AtlasDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Garante que todos os DateTime sejam armazenados como UTC no PostgreSQL.
-        // O Npgsql exige Kind=UTC em colunas timestamptz.
+        // Garante que todos os DateTime sejam armazenados como UTC (Npgsql exige
+        // Kind=UTC em timestamptz; no SQLite mantém o padrão consistente).
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entityType.GetProperties())
