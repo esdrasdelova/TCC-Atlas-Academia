@@ -138,6 +138,7 @@ using (var scope = app.Services.CreateScope())
     BancoInicializador.GarantirNotificacoesLidas(db);
     BancoInicializador.GarantirTabelasAluno(db);
     DbSeeder.Seed(db);
+    DbSeeder.SincronizarCatalogoExercicios(db);
     DbSeeder.CorrigirSenhasPendentes(db);
 
     // Diagnóstico de startup (dentro do scope para resolver serviços scoped)

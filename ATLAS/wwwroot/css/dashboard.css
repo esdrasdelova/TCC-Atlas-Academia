@@ -965,6 +965,14 @@ button.sidebar-sair {
     gap: 0.4rem;
     margin-top: 1rem;
 }
+/* Afasta a faixa de dias dos botões e dá respiro entre eles. */
+.frequencia-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+}
 .freq-dia {
     flex: 1;
     display: flex;

@@ -9,6 +9,11 @@
     <p>Catálogo completo da academia — consulte antes de montar as fichas.</p>
 </div>
 
+<div class="busca-form" role="search" style="margin-bottom:0.5rem;">
+    <input type="search" id="buscaExercicioPersonal" placeholder="Buscar por nome ou grupo muscular…" aria-label="Buscar exercício" />
+    <span class="barra-nota" style="margin:0;">@Model.Count exercício(s) no filtro atual</span>
+</div>
+
 <div class="painel-acoes painel-acoes-chips" role="group" aria-label="Filtrar por grupo muscular">
     <a asp-area="Personal" asp-controller="Personal" asp-action="BancoExercicios"
        class="chip @(string.IsNullOrEmpty(grupoSelecionado) ? "chip-verde" : "chip-cinza")">
@@ -45,7 +50,7 @@ else
         <div class="lista-painel">
             @foreach (var exercicio in grupo)
             {
-                <details class="lista-item" style="display:block; color:inherit;">
+                <details class="lista-item exercicio-catalogo" data-termo="@exercicio.Nome @exercicio.GrupoMuscular" style="display:block; color:inherit;">
                     <summary style="display:flex; align-items:center; gap:0.9rem; cursor:pointer; list-style:none;">
                         <span class="avatar avatar-sm" aria-hidden="true">@exercicio.Id</span>
                         <div class="lista-info" style="flex:1;">
@@ -65,4 +70,20 @@ else
             }
         </div>
     }
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var campo = document.getElementById("buscaExercicioPersonal");
+            var itens = Array.from(document.querySelectorAll(".exercicio-catalogo"));
+            if (!campo || !itens.length) return;
+            campo.addEventListener("input", function () {
+                var termo = campo.value.trim().toLowerCase();
+                itens.forEach(function (item) {
+                    item.hidden = termo && item.dataset.termo.toLowerCase().indexOf(termo) === -1;
+                });
+            });
+        })();
+    </script>
 }
