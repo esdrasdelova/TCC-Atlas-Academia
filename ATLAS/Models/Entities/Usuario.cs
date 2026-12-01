@@ -19,7 +19,7 @@ public abstract class Usuario
     /// <summary>Senha armazenada sempre como hash — nunca em texto puro.</summary>
     public string SenhaHash { get; set; } = string.Empty;
 
-    public DateTime DataNascimento { get; set; }
+    public DateTime? DataNascimento { get; set; }
 
     public StatusConta Status { get; set; } = StatusConta.Ativa;
 

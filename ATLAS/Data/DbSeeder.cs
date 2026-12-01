@@ -296,7 +296,17 @@ public static class DbSeeder
             CriadoEm = DateTime.UtcNow.AddMonths(-4)
         };
 
-        db.AddRange(personal, administrador, joao, pedro, maria, lucas);
+        var manuela = new Aluno
+        {
+            NomeCompleto = "Manuela Monteiro",
+            Email = "manuela.monteiro@atlas.local",
+            Telefone = string.Empty,
+            SenhaHash = senhaPendente,
+            Status = StatusConta.Ativa,
+            CriadoEm = DateTime.UtcNow
+        };
+
+        db.AddRange(personal, administrador, joao, pedro, maria, lucas, manuela);
 
         var catalogo = CatalogoExercicios
             .Select(c => new Exercicio

@@ -1,0 +1,68 @@
+@model List<ATLAS.Models.Entities.Modalidade>
+@{
+    var sucesso = TempData["Sucesso"] as string;
+    var erro = TempData["Erro"] as string;
+}
+<div class="saudacao">
+    <h2>Modalidades <em>da academia</em></h2>
+    <p>Cadastre, edite, ative/desative e organize as modalidades oferecidas.</p>
+</div>
+
+@if (!string.IsNullOrEmpty(sucesso))
+{
+    <div class="aviso"><span>@sucesso</span></div>
+}
+@if (!string.IsNullOrEmpty(erro))
+{
+    <div class="aviso aviso-erro"><span>@erro</span></div>
+}
+
+<div class="painel-acoes">
+    <form method="get" class="busca-form" role="search">
+        <input type="search" name="q" value="@ViewBag.Busca" placeholder="Buscar modalidade..." />
+        <button type="submit" class="btn btn-ghost btn-sm">Buscar</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Busca as string))
+        {
+            <a asp-area="Admin" asp-controller="Admin" asp-action="Modalidades" class="btn btn-ghost btn-sm">Limpar</a>
+        }
+    </form>
+    <a asp-area="Admin" asp-controller="Admin" asp-action="ModalidadeNovo" class="btn btn-primary btn-sm">+ Nova modalidade</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="vazio-estado"><strong>Nenhuma modalidade encontrada</strong></div>
+}
+else
+{
+    <div class="lista-painel">
+        @foreach (var m in Model)
+        {
+            <div class="lista-item">
+                <div class="lista-info">
+                    <strong>@m.Nome</strong>
+                    <small>
+                        @if (!string.IsNullOrEmpty(m.Descricao)) { <span>@m.Descricao</span> }
+                        @if (m.Personal != null) { <span>Professor: @m.Personal.NomeCompleto</span> }
+                        @if (m.DuracaoMinutos.HasValue) { <span>Duração: @m.DuracaoMinutos min</span> }
+                        @if (!string.IsNullOrEmpty(m.DiasHorarios)) { <span>@m.DiasHorarios</span> }
+                        @if (m.LimiteAlunos.HasValue) { <span>Limite: @m.LimiteAlunos</span> }
+                        @if (m.Valor.HasValue) { <span>Valor: R$ @m.Valor.Value.ToString("N2")</span> }
+                    </small>
+                </div>
+                <div class="lista-acoes lista-acoes-multiplo">
+                    <span class="chip @(m.Ativa ? "chip-verde" : "chip-cinza")">@(m.Ativa ? "Ativa" : "Inativa")</span>
+                    <a asp-area="Admin" asp-controller="Admin" asp-action="ModalidadeEditar" asp-route-id="@m.Id" class="btn btn-ghost btn-sm">Editar</a>
+                    <form method="post" asp-area="Admin" asp-controller="Admin" asp-action="ModalidadeAlternarStatus" asp-route-id="@m.Id">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost btn-sm">@(m.Ativa ? "Desativar" : "Ativar")</button>
+                    </form>
+                    <form method="post" asp-area="Admin" asp-controller="Admin" asp-action="ModalidadeExcluir" asp-route-id="@m.Id" onsubmit="return confirm('Excluir modalidade?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost btn-sm btn-perigo">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}

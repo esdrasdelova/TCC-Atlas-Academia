@@ -8,6 +8,13 @@ public class Aluno : Usuario
     public int? PersonalId { get; set; }
     public PersonalTrainer? Personal { get; set; }
 
+    /// <summary>Plano contratado pelo aluno.</summary>
+    public int? PlanoId { get; set; }
+    public Plano? Plano { get; set; }
+
+    /// <summary>Validade do plano contratado.</summary>
+    public DateTime? PlanoValidade { get; set; }
+
     public string? Objetivo { get; set; }
 
     public string? FotoUrl { get; set; }

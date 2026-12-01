@@ -10,7 +10,19 @@ public class Plano
 
     public decimal PrecoMensal { get; set; }
 
-    /// <summary>Benefícios exibidos no site, um por linha.</summary>
+    /// <summary>Duração/validade do plano em meses.</summary>
+    public int? DuracaoMeses { get; set; }
+
+    /// <summary>Período de contratação (ex.: Mensal, Trimestral).</summary>
+    public string? PeriodoContratacao { get; set; }
+
+    /// <summary>Taxa de matrícula, quando aplicável.</summary>
+    public decimal? TaxaMatricula { get; set; }
+
+    /// <summary>Modalidades incluídas (texto separado por vírgula).</summary>
+    public string? ModalidadesIncluidas { get; set; }
+
+    /// <summary>Benefícios exibidos, um por linha.</summary>
     public string? Beneficios { get; set; }
 
     public int OrdemExibicao { get; set; }

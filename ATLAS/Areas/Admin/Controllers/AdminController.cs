@@ -305,9 +305,9 @@ public class AdminController : Controller
             ModelState.AddModelError(nameof(form.Email), "Já existe uma conta com este e-mail.");
         }
 
-        if (form.DataNascimento == default
-            || form.DataNascimento > DateTime.UtcNow.AddYears(-10)
-            || form.DataNascimento < new DateTime(1920, 1, 1))
+        if (form.DataNascimento.HasValue && (
+            form.DataNascimento.Value > DateTime.UtcNow.AddYears(-10)
+            || form.DataNascimento.Value < new DateTime(1920, 1, 1)))
         {
             ModelState.AddModelError(nameof(form.DataNascimento),
                 "Informe uma data de nascimento válida (mínimo 10 anos).");
@@ -557,7 +557,7 @@ public class AdminController : Controller
             ModelState.AddModelError(nameof(form.Email), "Já existe uma conta com este e-mail.");
         }
 
-        if (form.DataNascimento == default || form.DataNascimento > DateTime.UtcNow.AddYears(-16))
+        if (form.DataNascimento.HasValue && form.DataNascimento.Value > DateTime.UtcNow.AddYears(-16))
         {
             ModelState.AddModelError(nameof(form.DataNascimento),
                 "Informe uma data de nascimento válida (mínimo 16 anos).");
@@ -815,29 +815,280 @@ public class AdminController : Controller
     }
 
     // ---------------------------------------------------------------------
-    // MÓDULOS EM BREVE
+    // MODALIDADES
     // ---------------------------------------------------------------------
 
-    [HttpGet("modalidades", Name = "AdminModalidades")]
-    public IActionResult Modalidades()
+    [HttpGet("modalidades")]
+    public async Task<IActionResult> Modalidades(string? q)
     {
+        ViewData["Title"] = "Modalidades - Administração";
         PrepararViewData("Modalidades");
-        return View("EmBreve", new EmBreveViewModel
-        {
-            Recurso = "Modalidades",
-            Descricao = "Gerenciar as modalidades e serviços oferecidos pela academia."
-        });
+        ViewBag.Busca = q;
+
+        var query = _db.Modalidades.AsNoTracking().Include(m => m.Personal).AsQueryable();
+        var termo = (q ?? string.Empty).Trim().ToLower();
+        if (termo.Length > 0)
+            query = query.Where(m => m.Nome.ToLower().Contains(termo));
+
+        var lista = await query.OrderBy(m => m.Nome).ToListAsync();
+        return View(lista);
     }
 
-    [HttpGet("planos", Name = "AdminPlanos")]
-    public IActionResult Planos()
+    [HttpGet("modalidades/novo")]
+    public async Task<IActionResult> ModalidadeNovo()
     {
-        PrepararViewData("Planos");
-        return View("EmBreve", new EmBreveViewModel
+        ViewData["Title"] = "Nova Modalidade";
+        PrepararViewData("Cadastrar Modalidade");
+        await PreencherPersonaisSelectAsync();
+        return View("ModalidadeFormulario", new ModalidadeFormViewModel());
+    }
+
+    [HttpPost("modalidades/novo")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ModalidadeNovo(ModalidadeFormViewModel form)
+    {
+        ViewData["Title"] = "Nova Modalidade";
+        PrepararViewData("Cadastrar Modalidade");
+
+        if (!ModelState.IsValid)
         {
-            Recurso = "Planos de assinatura",
-            Descricao = "Gerenciar planos, preços e benefícios oferecidos aos alunos."
-        });
+            await PreencherPersonaisSelectAsync();
+            return View("ModalidadeFormulario", form);
+        }
+
+        var m = new Modalidade
+        {
+            Nome = form.Nome.Trim(),
+            Descricao = LimparTexto(form.Descricao),
+            PersonalId = form.PersonalId > 0 ? form.PersonalId : null,
+            DuracaoMinutos = form.DuracaoMinutos,
+            DiasHorarios = LimparTexto(form.DiasHorarios),
+            LimiteAlunos = form.LimiteAlunos,
+            Valor = form.Valor,
+            Ativa = form.Ativa
+        };
+        _db.Modalidades.Add(m);
+        await _db.SaveChangesAsync();
+
+        TempData["Sucesso"] = $"Modalidade \"{m.Nome}\" cadastrada com sucesso.";
+        return RedirectToAction(nameof(Modalidades));
+    }
+
+    [HttpGet("modalidades/{id:int}/editar")]
+    public async Task<IActionResult> ModalidadeEditar(int id)
+    {
+        var m = await _db.Modalidades.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (m == null) return NotFound();
+
+        ViewData["Title"] = $"Editar Modalidade: {m.Nome}";
+        PrepararViewData("Editar Modalidade");
+
+        var form = new ModalidadeFormViewModel
+        {
+            Id = m.Id,
+            Nome = m.Nome,
+            Descricao = m.Descricao,
+            PersonalId = m.PersonalId ?? 0,
+            DuracaoMinutos = m.DuracaoMinutos,
+            DiasHorarios = m.DiasHorarios,
+            LimiteAlunos = m.LimiteAlunos,
+            Valor = m.Valor,
+            Ativa = m.Ativa
+        };
+
+        await PreencherPersonaisSelectAsync();
+        return View("ModalidadeFormulario", form);
+    }
+
+    [HttpPost("modalidades/{id:int}/editar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ModalidadeEditar(int id, ModalidadeFormViewModel form)
+    {
+        ViewData["Title"] = "Editar Modalidade";
+        PrepararViewData("Editar Modalidade");
+
+        form.Id = id;
+        if (!ModelState.IsValid)
+        {
+            await PreencherPersonaisSelectAsync();
+            return View("ModalidadeFormulario", form);
+        }
+
+        var m = await _db.Modalidades.FirstOrDefaultAsync(x => x.Id == id);
+        if (m == null) return NotFound();
+
+        m.Nome = form.Nome.Trim();
+        m.Descricao = LimparTexto(form.Descricao);
+        m.PersonalId = form.PersonalId > 0 ? form.PersonalId : null;
+        m.DuracaoMinutos = form.DuracaoMinutos;
+        m.DiasHorarios = LimparTexto(form.DiasHorarios);
+        m.LimiteAlunos = form.LimiteAlunos;
+        m.Valor = form.Valor;
+        m.Ativa = form.Ativa;
+
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = $"Modalidade \"{m.Nome}\" atualizada.";
+        return RedirectToAction(nameof(Modalidades));
+    }
+
+    [HttpPost("modalidades/{id:int}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ModalidadeAlternarStatus(int id)
+    {
+        var m = await _db.Modalidades.FirstOrDefaultAsync(x => x.Id == id);
+        if (m == null) return NotFound();
+        m.Ativa = !m.Ativa;
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = m.Ativa ? "Modalidade ativada." : "Modalidade desativada.";
+        return RedirectToAction(nameof(Modalidades));
+    }
+
+    [HttpPost("modalidades/{id:int}/excluir")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ModalidadeExcluir(int id)
+    {
+        var m = await _db.Modalidades.FirstOrDefaultAsync(x => x.Id == id);
+        if (m == null) return NotFound();
+        _db.Modalidades.Remove(m);
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = $"Modalidade \"{m.Nome}\" excluída.";
+        return RedirectToAction(nameof(Modalidades));
+    }
+
+    // ---------------------------------------------------------------------
+    // PLANOS
+    // ---------------------------------------------------------------------
+
+    [HttpGet("planos")]
+    public async Task<IActionResult> Planos(string? q)
+    {
+        ViewData["Title"] = "Planos - Administração";
+        PrepararViewData("Planos");
+        ViewBag.Busca = q;
+
+        var query = _db.Planos.AsNoTracking().AsQueryable();
+        var termo = (q ?? string.Empty).Trim().ToLower();
+        if (termo.Length > 0)
+            query = query.Where(p => p.Nome.ToLower().Contains(termo));
+
+        var lista = await query.OrderBy(p => p.Nome).ToListAsync();
+        return View(lista);
+    }
+
+    [HttpGet("planos/novo")]
+    public IActionResult PlanoNovo()
+    {
+        ViewData["Title"] = "Novo Plano";
+        PrepararViewData("Cadastrar Plano");
+        return View("PlanoFormulario", new PlanoFormViewModel());
+    }
+
+    [HttpPost("planos/novo")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PlanoNovo(PlanoFormViewModel form)
+    {
+        ViewData["Title"] = "Novo Plano";
+        PrepararViewData("Cadastrar Plano");
+
+        if (!ModelState.IsValid)
+            return View("PlanoFormulario", form);
+
+        var p = new Plano
+        {
+            Nome = form.Nome.Trim(),
+            Descricao = LimparTexto(form.Descricao),
+            PrecoMensal = form.PrecoMensal,
+            DuracaoMeses = form.DuracaoMeses,
+            PeriodoContratacao = LimparTexto(form.PeriodoContratacao),
+            TaxaMatricula = form.TaxaMatricula,
+            ModalidadesIncluidas = LimparTexto(form.ModalidadesIncluidas),
+            Beneficios = LimparTexto(form.Beneficios),
+            Ativo = form.Ativo
+        };
+        _db.Planos.Add(p);
+        await _db.SaveChangesAsync();
+
+        TempData["Sucesso"] = $"Plano \"{p.Nome}\" cadastrado com sucesso.";
+        return RedirectToAction(nameof(Planos));
+    }
+
+    [HttpGet("planos/{id:int}/editar")]
+    public async Task<IActionResult> PlanoEditar(int id)
+    {
+        var p = await _db.Planos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (p == null) return NotFound();
+
+        ViewData["Title"] = $"Editar Plano: {p.Nome}";
+        PrepararViewData("Editar Plano");
+
+        var form = new PlanoFormViewModel
+        {
+            Id = p.Id,
+            Nome = p.Nome,
+            Descricao = p.Descricao,
+            PrecoMensal = p.PrecoMensal,
+            DuracaoMeses = p.DuracaoMeses,
+            PeriodoContratacao = p.PeriodoContratacao,
+            TaxaMatricula = p.TaxaMatricula,
+            ModalidadesIncluidas = p.ModalidadesIncluidas,
+            Beneficios = p.Beneficios,
+            Ativo = p.Ativo
+        };
+
+        return View("PlanoFormulario", form);
+    }
+
+    [HttpPost("planos/{id:int}/editar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PlanoEditar(int id, PlanoFormViewModel form)
+    {
+        ViewData["Title"] = "Editar Plano";
+        PrepararViewData("Editar Plano");
+
+        form.Id = id;
+        if (!ModelState.IsValid)
+            return View("PlanoFormulario", form);
+
+        var p = await _db.Planos.FirstOrDefaultAsync(x => x.Id == id);
+        if (p == null) return NotFound();
+
+        p.Nome = form.Nome.Trim();
+        p.Descricao = LimparTexto(form.Descricao);
+        p.PrecoMensal = form.PrecoMensal;
+        p.DuracaoMeses = form.DuracaoMeses;
+        p.PeriodoContratacao = LimparTexto(form.PeriodoContratacao);
+        p.TaxaMatricula = form.TaxaMatricula;
+        p.ModalidadesIncluidas = LimparTexto(form.ModalidadesIncluidas);
+        p.Beneficios = LimparTexto(form.Beneficios);
+        p.Ativo = form.Ativo;
+
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = $"Plano \"{p.Nome}\" atualizado.";
+        return RedirectToAction(nameof(Planos));
+    }
+
+    [HttpPost("planos/{id:int}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PlanoAlternarStatus(int id)
+    {
+        var p = await _db.Planos.FirstOrDefaultAsync(x => x.Id == id);
+        if (p == null) return NotFound();
+        p.Ativo = !p.Ativo;
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = p.Ativo ? "Plano ativado." : "Plano desativado.";
+        return RedirectToAction(nameof(Planos));
+    }
+
+    [HttpPost("planos/{id:int}/excluir")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PlanoExcluir(int id)
+    {
+        var p = await _db.Planos.FirstOrDefaultAsync(x => x.Id == id);
+        if (p == null) return NotFound();
+        _db.Planos.Remove(p);
+        await _db.SaveChangesAsync();
+        TempData["Sucesso"] = $"Plano \"{p.Nome}\" excluído.";
+        return RedirectToAction(nameof(Planos));
     }
 
     [HttpGet("conteudo", Name = "AdminConteudo")]

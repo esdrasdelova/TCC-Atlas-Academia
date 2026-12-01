@@ -74,10 +74,9 @@ public class AlunoFormViewModel
     [Display(Name = "Telefone")]
     public string? Telefone { get; set; }
 
-    [Required(ErrorMessage = "Informe a data de nascimento.")]
     [DataType(DataType.Date)]
     [Display(Name = "Data de nascimento")]
-    public DateTime DataNascimento { get; set; }
+    public DateTime? DataNascimento { get; set; }
 
     [StringLength(200)]
     [Display(Name = "Objetivo")]
@@ -136,10 +135,9 @@ public class PersonalFormViewModel
     [Display(Name = "Telefone")]
     public string? Telefone { get; set; }
 
-    [Required(ErrorMessage = "Informe a data de nascimento.")]
     [DataType(DataType.Date)]
     [Display(Name = "Data de nascimento")]
-    public DateTime DataNascimento { get; set; }
+    public DateTime? DataNascimento { get; set; }
 
     [StringLength(30)]
     [Display(Name = "Registro profissional (CREF)")]

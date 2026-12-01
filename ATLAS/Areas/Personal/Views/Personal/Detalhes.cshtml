@@ -41,7 +41,7 @@
     </div>
     <div class="card">
         <span class="card-label">Data de nascimento</span>
-        <strong class="card-valor">@(Model.DataNascimento == default ? "—" : Model.DataNascimento.ToString("dd/MM/yyyy"))</strong>
+        <strong class="card-valor">@(Model.DataNascimento.HasValue ? Model.DataNascimento.Value.ToString("dd/MM/yyyy") : "—")</strong>
         <p>Cadastro em @Model.CriadoEm.ParaHorarioLocal().ToString("dd/MM/yyyy").</p>
     </div>
     <div class="card">

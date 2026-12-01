@@ -1,0 +1,68 @@
+@model List<ATLAS.Models.Entities.Plano>
+@{
+    var sucesso = TempData["Sucesso"] as string;
+    var erro = TempData["Erro"] as string;
+}
+<div class="saudacao">
+    <h2>Planos <em>da academia</em></h2>
+    <p>Cadastre, edite, ative/desative e organize os planos oferecidos.</p>
+</div>
+
+@if (!string.IsNullOrEmpty(sucesso))
+{
+    <div class="aviso"><span>@sucesso</span></div>
+}
+@if (!string.IsNullOrEmpty(erro))
+{
+    <div class="aviso aviso-erro"><span>@erro</span></div>
+}
+
+<div class="painel-acoes">
+    <form method="get" class="busca-form" role="search">
+        <input type="search" name="q" value="@ViewBag.Busca" placeholder="Buscar plano..." />
+        <button type="submit" class="btn btn-ghost btn-sm">Buscar</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Busca as string))
+        {
+            <a asp-area="Admin" asp-controller="Admin" asp-action="Planos" class="btn btn-ghost btn-sm">Limpar</a>
+        }
+    </form>
+    <a asp-area="Admin" asp-controller="Admin" asp-action="PlanoNovo" class="btn btn-primary btn-sm">+ Novo plano</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="vazio-estado"><strong>Nenhum plano encontrado</strong></div>
+}
+else
+{
+    <div class="lista-painel">
+        @foreach (var p in Model)
+        {
+            <div class="lista-item">
+                <div class="lista-info">
+                    <strong>@p.Nome</strong>
+                    <small>
+                        @if (!string.IsNullOrEmpty(p.Descricao)) { <span>@p.Descricao</span> }
+                        <span>Preço: R$ @p.PrecoMensal.ToString("N2")</span>
+                        @if (p.DuracaoMeses.HasValue) { <span>Duração: @p.DuracaoMeses meses</span> }
+                        @if (!string.IsNullOrEmpty(p.PeriodoContratacao)) { <span>@p.PeriodoContratacao</span> }
+                        @if (p.TaxaMatricula.HasValue) { <span>Taxa matrícula: R$ @p.TaxaMatricula.Value.ToString("N2")</span> }
+                        @if (!string.IsNullOrEmpty(p.ModalidadesIncluidas)) { <span>Modalidades: @p.ModalidadesIncluidas</span> }
+                    </small>
+                </div>
+                <div class="lista-acoes lista-acoes-multiplo">
+                    <span class="chip @(p.Ativo ? "chip-verde" : "chip-cinza")">@(p.Ativo ? "Ativo" : "Inativo")</span>
+                    <a asp-area="Admin" asp-controller="Admin" asp-action="PlanoEditar" asp-route-id="@p.Id" class="btn btn-ghost btn-sm">Editar</a>
+                    <form method="post" asp-area="Admin" asp-controller="Admin" asp-action="PlanoAlternarStatus" asp-route-id="@p.Id">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost btn-sm">@(p.Ativo ? "Desativar" : "Ativar")</button>
+                    </form>
+                    <form method="post" asp-area="Admin" asp-controller="Admin" asp-action="PlanoExcluir" asp-route-id="@p.Id" onsubmit="return confirm('Excluir plano?');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost btn-sm btn-perigo">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}

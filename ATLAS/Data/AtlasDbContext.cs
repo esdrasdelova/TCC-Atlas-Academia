@@ -28,6 +28,8 @@ public class AtlasDbContext : DbContext
     public DbSet<FotoProgresso> Fotos => Set<FotoProgresso>();
     public DbSet<Fatura> Faturas => Set<Fatura>();
     public DbSet<RegistroFrequencia> Frequencias => Set<RegistroFrequencia>();
+    public DbSet<Modalidade> Modalidades => Set<Modalidade>();
+    public DbSet<Plano> Planos => Set<Plano>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -160,5 +162,19 @@ public class AtlasDbContext : DbContext
 
         modelBuilder.Entity<RegistroFrequencia>()
             .HasIndex(r => new { r.AlunoId, r.DataTreino });
+
+        // Modalidade -> Personal responsável
+        modelBuilder.Entity<Modalidade>()
+            .HasOne(m => m.Personal)
+            .WithMany()
+            .HasForeignKey(m => m.PersonalId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Aluno -> Plano contratado
+        modelBuilder.Entity<Aluno>()
+            .HasOne(a => a.Plano)
+            .WithMany()
+            .HasForeignKey(a => a.PlanoId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
